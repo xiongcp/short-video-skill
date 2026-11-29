@@ -103,3 +103,29 @@ test('the tie hangs straight standing still, swings on a walk and settles within
   assert.ok(Math.abs(evaluateHostAt(manifest, walk, (1 + end) / 2).tieAngle) > 1, 'walking swings the tie');
   assert.ok(Math.abs(evaluateHostAt(manifest, walk, end + 1).tieAngle) <= 1, 'a second after stopping it hangs straight');
 });
+
+test('the magnifier has a clear lens with two glints at its upper left whichever way the hand turns, a thick rim, a collar and a handle', () => {
+  const angles = new Set();
+  for (const extra of [{ gesture: 'idle' }, { gesture: 'present' }, { gesture: 'lean_in' }, { gesture: 'lean_in', facing: -1 }]) {
+    const svg = draw({ prop: 'magnifier', ...extra });
+    const angle = Number(svg.match(/<g data-prop="magnifier" transform="translate\([^)]*\) rotate\((-?[\d.]+)\)/)[1]);
+    angles.add(Math.round(angle));
+    const lens = svg.match(/<circle data-part="lens" cx="(-?[\d.]+)" cy="0" r="(-?[\d.]+)" fill="#ffffff" fill-opacity="0.6"\/>/);
+    assert.ok(lens, `${extra.gesture} lens`);
+    assert.ok(Math.abs(Number(lens[2]) - 0.052 * manifest.height_px) < 0.01, 'lens radius 0.052 H');
+    for (const part of ['lens_rim', 'handle']) assert.match(svg, new RegExp(`data-part="${part}" d=`), part);
+    assert.match(svg, /<rect data-part="collar" /);
+    // Each glint starts up and to the left of the lens centre on screen, whatever the hand's angle.
+    for (const part of ['lens_glint0', 'lens_glint1']) {
+      const [x, y] = svg.match(new RegExp(`data-part="${part}" d="M(-?[\\d.]+) (-?[\\d.]+)`)).slice(1).map(Number);
+      const [dx, dy, a] = [x - Number(lens[1]), y, (angle * Math.PI) / 180];
+      const [sx, sy] = [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)];
+      assert.ok(sx < 0 && sy < 0, `${extra.gesture} facing ${extra.facing ?? 1} ${part} at (${sx.toFixed(1)}, ${sy.toFixed(1)})`);
+    }
+  }
+  assert.ok(angles.size >= 3, `the hand turned: ${[...angles]}`);
+});
+
+test('the apron is 0.032 H wide at the top and 0.07 H at the bottom, inside the new body', () => {
+  assert.deepEqual(manifest.outfits.apron.width, [0.032, 0.07]);
+});

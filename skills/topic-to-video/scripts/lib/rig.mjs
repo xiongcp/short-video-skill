@@ -300,8 +300,9 @@ function symbol(base, name, [cx, cy], facing) {
   }
 }
 
-// Props in their own frame: x runs along the hand, the grip (manifest.props[name].grip) is where the hand holds it.
-function propShape(ctx, name) {
+// Props in their own frame: x runs along the hand, the grip (manifest.props[name].grip) is where the hand holds it;
+// `angle` is the hand's direction on screen, for marks that must not turn with the hand.
+function propShape(ctx, name, angle = 0) {
   const H = ctx.H;
   const u = (v) => v * H;
   const line = ctx.lines.prop;
@@ -311,8 +312,19 @@ function propShape(ctx, name) {
   switch (name) {
     case 'pointer':
       return pen(ctx, 'pointer', [[u(-0.02), 0], [u(0.3), 0]], ctx.lines.fine) + ellipse(u(0.3), 0, u(0.012), u(0.012), 0, ctx.markers.red);
-    case 'magnifier':
-      return fill(ring(0.105, 0, 0.042, 'lens-fill'), ctx.markers.teal, 'lens') + pen(ctx, 'handle', [[u(-0.01), 0], [u(0.062), 0]], line) + pen(ctx, 'lens', ring(0.105, 0, 0.045, 'lens'), line);
+    case 'magnifier': {
+      // 小青新形象设计 §4.6: a clear lens with two glints at its upper left, a thick rim, a collar and a handle.
+      const [cx, r] = [u(0.13), u(0.052)];
+      const g0 = 200 - angle;
+      const glint = (a0, a1, count) => Array.from({ length: count }, (_, i) => step([cx, 0], a0 + ((a1 - a0) * i) / (count - 1), r * 0.68));
+      const thin = [ctx.lines.fine[0], ctx.lines.fine[0]];
+      return `<circle data-part="lens" cx="${num(cx)}" cy="0" r="${num(r)}" fill="#ffffff" fill-opacity="0.6"/>`
+        + pen(ctx, 'lens_glint0', glint(g0, g0 + 42, 8), thin, ctx.ink, { taper: 'none' })
+        + pen(ctx, 'lens_glint1', glint(g0 + 56, g0 + 66, 4), thin, ctx.ink, { taper: 'none' })
+        + pen(ctx, 'lens_rim', circlePoints(cx, 0, r, { seed: `${ctx.seed}:lens_rim`, overdraw: 0.12, count: 40 }), [u(0.015), u(0.015)], ctx.ink, { taper: 'none' })
+        + pen(ctx, 'handle', [[u(-0.015), 0], [u(0.07), 0]], [u(0.021), u(0.021)], ctx.ink, { taper: 'none' })
+        + `<rect data-part="collar" x="${num(u(0.066))}" y="${num(-u(0.017))}" width="${num(u(0.015))}" height="${num(u(0.034))}" rx="${num(u(0.004))}" fill="${ctx.ink}"/>`;
+    }
     case 'phone':
       return fill(rect(0.012, -0.022, 0.085, 0.022), ctx.markers.teal, 'screen') + pen(ctx, 'phone', rect(0, -0.03, 0.1, 0.03), line);
     case 'doc':
@@ -382,7 +394,7 @@ function squash(points, [cx, cy], headDir, k) {
 
 function heldProp(ctx, fk, prop) {
   const t = propTransform(ctx.manifest, fk, prop);
-  return `<g data-prop="${prop}" transform="translate(${num(t.x)} ${num(t.y)}) rotate(${num(t.angle)}) translate(${num(-t.grip[0])} ${num(-t.grip[1])})">${propShape(ctx, prop)}</g>`;
+  return `<g data-prop="${prop}" transform="translate(${num(t.x)} ${num(t.y)}) rotate(${num(t.angle)}) translate(${num(-t.grip[0])} ${num(-t.grip[1])})">${propShape(ctx, prop, t.angle)}</g>`;
 }
 
 /**
