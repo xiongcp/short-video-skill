@@ -19,7 +19,7 @@ test('manifest has the 17 joints, and standing straight they add up to H', () =>
   assert.deepEqual(Object.keys(manifest.joints), JOINTS);
   const len = (...joints) => joints.reduce((sum, j) => sum + manifest.joints[j].length, 0);
   assert.ok(Math.abs(len('l_hip', 'l_knee', 'waist', 'chest', 'neck', 'head') - 1) < 1e-9, 'height');
-  assert.ok(Math.abs(len('l_hip', 'l_knee', 'waist', 'chest') - 0.725) < 1e-9, 'shoulder height');
+  assert.ok(Math.abs(len('l_hip', 'l_knee', 'waist', 'chest') - 0.7) < 1e-9, 'shoulder height');
   assert.ok(Math.abs(len('l_shoulder', 'l_elbow', 'l_wrist') - 0.35) < 1e-9, 'arm length');
   for (const [name, j] of Object.entries(manifest.joints)) assert.ok(j.range[0] < j.range[1], name);
 });

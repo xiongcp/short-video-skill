@@ -1002,7 +1002,8 @@ function applyInteractionIK(manifest, ikOp, angles, { view, facing, x, ground, l
   }
   if (ikOp.kind === 'hold_up') {
     const fkHead = forwardKinematics(manifest, angles, { view: 'front', facing: 1, x, ground, lift });
-    const overhead = [x, fkHead.points.head_center[1] - fkHead.R - 24];
+    // 14 px over the head: the arms are 0.35 H long and the shoulder joint stops at 170°.
+    const overhead = [x, fkHead.points.head_center[1] - fkHead.R - 14];
     const chestPt = [x, Math.max(overhead[1] + 40, ground - 0.56 * H)];
     let holdTarget = overhead;
     if (ikOp.u < 0.25) {

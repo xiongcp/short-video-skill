@@ -35,12 +35,12 @@ test('forward kinematics keeps every bone at its length in every view and facing
   }
 });
 
-test('standing straight, the host is H tall with shoulders at 0.725 H and soles on the ground', () => {
+test('standing straight, the host is H tall with shoulders at 0.70 H and soles on the ground', () => {
   const { points, R } = forwardKinematics(manifest, {}, { view: 'side', ground: 930 });
   const sole = (manifest.figure.foot[1] * H) / 2;
   assert.ok(Math.abs(points.l_ankle[1] + sole - 930) < 1e-9);
   assert.ok(Math.abs(points.l_ankle[1] - (points.head_center[1] - R) - H) < 1e-9);
-  assert.ok(Math.abs(points.l_ankle[1] - points.neck_base[1] - 0.725 * H) < 1e-9);
+  assert.ok(Math.abs(points.l_ankle[1] - points.neck_base[1] - 0.7 * H) < 1e-9);
 });
 
 test('facing left mirrors the figure around the pelvis', () => {
@@ -163,11 +163,11 @@ test('facing left mirrors the face but never the emotion symbol', () => {
   assert.match(svg, /<g data-symbol="question"><path/);
 });
 
-test('far limbs are drawn behind the torso and near limbs in front; in the front view all limbs are in front', () => {
+test('both legs and the far arm are drawn behind the torso and the near arm in front; in the front view both arms are in front', () => {
   const at = (svg, keys) => keys.map((k) => svg.indexOf(k));
   const sorted = (xs) => xs.every((x, i) => x >= 0 && (i === 0 || xs[i - 1] < x));
-  assert.ok(sorted(at(draw({ view: 'three_quarter' }), ['data-limb="r_arm"', 'data-part="spine"', 'data-limb="l_leg"', 'data-limb="l_arm"'])));
-  assert.ok(sorted(at(draw({ view: 'front' }), ['data-part="spine"', 'data-limb="r_arm"', 'data-limb="l_arm"'])));
+  assert.ok(sorted(at(draw({ view: 'three_quarter' }), ['data-limb="r_arm"', 'data-limb="r_leg"', 'data-limb="l_leg"', 'data-part="torso"', 'data-limb="l_arm"'])));
+  assert.ok(sorted(at(draw({ view: 'front' }), ['data-limb="r_leg"', 'data-limb="l_leg"', 'data-part="torso"', 'data-limb="r_arm"', 'data-limb="l_arm"'])));
 });
 
 test('point adds a finger to the acting hand only', () => {
@@ -206,14 +206,14 @@ test('elbows join at full width so arms never pinch at the bend', () => {
   assert.equal(caps('l_forearm')[1], fullRadius);
 });
 
-test('knees and spine have rounded corners of at most 45 degrees in every pose', () => {
+test('knees and the torso edges have rounded corners of at most 45 degrees in every pose', () => {
   const bentManifest = {
     ...manifest,
     poses: { ...manifest.poses, _bent: { type: 'hold', view: 'side', support: 'seat', angles: { waist: 35, chest: 25, l_hip: 100, l_knee: 120, r_hip: 90, r_knee: 110 } } },
   };
   const check = (m, gesture) => {
     const svg = drawHost(m, { gesture, expr: 'explaining', x: 400, ground: 930, seed: 'sh01' });
-    for (const part of ['l_leg', 'r_leg', 'spine']) {
+    for (const part of ['l_leg', 'r_leg', 'torso_edge0', 'torso_edge1']) {
       const match = svg.match(new RegExp(`data-part="${part}" d="([^"]+)"`));
       assert.ok(match, `${gesture} ${part}`);
       const leftEdge = match[1].slice(0, match[1].indexOf('A'));

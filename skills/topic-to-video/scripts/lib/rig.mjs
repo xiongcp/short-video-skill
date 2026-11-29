@@ -2,7 +2,7 @@
 // (火柴人主持人设计 §3–§6). Pure functions without dependencies; every shape comes from manifest.json and a seed,
 // so the same input draws the same SVG. Motion, inverse kinematics and tweening come in S2.
 
-import { circlePoints, inkStroke, markerFill, num, pathData, resample } from './ink.mjs';
+import { chaikin, circlePoints, inkStroke, markerFill, num, pathData, resample } from './ink.mjs';
 import { resolveStyle } from './world.mjs';
 
 export const JOINTS = ['pelvis', 'waist', 'chest', 'neck', 'head', 'l_shoulder', 'l_elbow', 'l_wrist', 'r_shoulder', 'r_elbow', 'r_wrist',
@@ -135,7 +135,7 @@ export function propTransform(manifest, fk, prop) {
 /** Collar polyline and notched ribbon outlines for the teal scarf, mirrored with `fk.facing`. */
 export function scarfShape(manifest, fk, tailAngles = null) {
   const { points: p, H, view, facing } = fk;
-  const wide = manifest.views[view].scarf_width;
+  const wide = manifest.views[view].body_width;
   const ring = manifest.scarf.ring.map(([u, w]) => [p.neck_base[0] + facing * u * wide * H, p.neck_base[1] + w * H]);
   const knot = ring[manifest.scarf.knot];
   const notch = (manifest.scarf.notch ?? 0.02) * H;
@@ -361,7 +361,7 @@ function apronShape(ctx, fk) {
   const len = Math.hypot(p.neck_base[0] - p.pelvis[0], p.neck_base[1] - p.pelvis[1]);
   const a = [(p.neck_base[0] - p.pelvis[0]) / len, (p.neck_base[1] - p.pelvis[1]) / len];
   const n = [-a[1], a[0]];
-  const wide = ctx.manifest.views[view].scarf_width;
+  const wide = ctx.manifest.views[view].body_width;
   const top = [p.pelvis[0] + a[0] * len * o.from, p.pelvis[1] + a[1] * len * o.from];
   const bottom = [p.pelvis[0] - a[0] * o.below * H, p.pelvis[1] - a[1] * o.below * H];
   const [wt, wb] = o.width.map((w) => w * H * wide);
@@ -420,7 +420,7 @@ export function drawHost(manifest, state) {
   const defaultLines = { face: [0.008, 0.011], symbol: [0.009, 0.013], prop: [0.012, 0.016], fine: [0.0075, 0.01], scarf: manifest.ink.width };
   const rawLines = { ...defaultLines, ...(manifest.ink.lines ?? {}) };
   const ctx = {
-    manifest, seed, H, R, ink: bodyInk, accent: manifest.ink.accent, markers: manifest.ink.markers,
+    manifest, seed, H, R, ink: bodyInk, paper: resolvedStyle.palette.paper, accent: manifest.ink.accent, markers: manifest.ink.markers,
     width: manifest.ink.width.map((w) => w * H),
     lines: Object.fromEntries(Object.entries(rawLines).map(([k, w]) => [k, w.map((v) => v * H)])),
     wobble: manifest.ink.wobble * H,
@@ -448,17 +448,44 @@ export function drawHost(manifest, state) {
     }
     return `<g data-hand="${type}">${ellipse(center[0], center[1], hw, hh, dir, ctx.ink)}${extra}</g>`;
   };
+  // The torso: two edge lines off the smoothed spine, wider at the hips, a hem and a paper fill (小青新形象设计 §4.1).
+  const spine = chaikin([p.pelvis, p.spine_mid, p.neck_base, p.head_base], 2);
+  const b = manifest.body;
+  const wide = manifest.views[view].body_width;
+  const edge = (sign) => spine.map((pt, i) => {
+    const [a, c] = [spine[Math.max(0, i - 1)], spine[Math.min(spine.length - 1, i + 1)]];
+    const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+    const w = (b.bottom + (b.top - b.bottom) * (i / (spine.length - 1))) * H * wide;
+    return [pt[0] - (sign * (c[1] - a[1]) * w) / l, pt[1] + (sign * (c[0] - a[0]) * w) / l];
+  });
+  const edges = [edge(1), edge(-1)];
+  const sink = Math.hypot(spine[0][0] - spine[1][0], spine[0][1] - spine[1][1]) || 1;
+  const hem = chaikin([edges[0][0], [(edges[0][0][0] + edges[1][0][0]) / 2 + ((spine[0][0] - spine[1][0]) / sink) * b.hem * H,
+    (edges[0][0][1] + edges[1][0][1]) / 2 + ((spine[0][1] - spine[1][1]) / sink) * b.hem * H], edges[1][0]], 2);
+  const torso = `<g data-part="torso"><path data-part="torso_fill" d="${pathData([...[...edges[0]].reverse(), ...hem.slice(1, -1), ...edges[1]], true)}" fill="${ctx.paper}"/>`
+    + `${pen(ctx, 'torso_edge0', edges[0], ctx.width, ctx.ink, { taper: 'none' })}${pen(ctx, 'torso_edge1', edges[1], ctx.width, ctx.ink, { taper: 'none' })}`
+    + `${pen(ctx, 'torso_hem', hem, ctx.width, ctx.ink, { taper: 'none' })}</g>`;
+  // An arm leaves the edge on its elbow's side, part way up; a leg leaves the hem on its knee's side of the pelvis.
+  const sideOf = (s, joint, from) => {
+    const dx = p[`${s}_${joint}`][0] - from[0];
+    return Math.abs(dx) > 0.01 * H ? Math.sign(dx) : (s === ACTING ? facing : -facing);
+  };
+  const top = Math.round(spine.length * b.shoulder);
+  const shoulders = [edges[0][top], edges[1][top]].sort((u, v) => u[0] - v[0]);
   const arm = (s) => {
     const holds = prop && propTransform(manifest, fk, prop).side === s ? heldProp(ctx, fk, prop) : '';
-    return `<g data-limb="${s}_arm">${pen(ctx, `${s}_upper_arm`, [p.neck_base, p[`${s}_elbow`]], ctx.width, ctx.ink, { taper: 'start' })}<g data-joint="${s}_elbow" ${origin(p[`${s}_elbow`])}>`
-      + `${pen(ctx, `${s}_forearm`, [p[`${s}_elbow`], p[`${s}_wrist`]], ctx.width, ctx.ink, { taper: 'end' })}${drawHand(s)}${holds}</g></g>`;
+    const shoulder = shoulders[sideOf(s, 'elbow', p.neck_base) > 0 ? 1 : 0];
+    return `<g data-limb="${s}_arm">${pen(ctx, `${s}_upper_arm`, [shoulder, p[`${s}_elbow`]], ctx.width, ctx.ink, { taper: 'none' })}<g data-joint="${s}_elbow" ${origin(p[`${s}_elbow`])}>`
+      + `${pen(ctx, `${s}_forearm`, [p[`${s}_elbow`], p[`${s}_wrist`]], ctx.width, ctx.ink, { taper: 'none' })}${drawHand(s)}${holds}</g></g>`;
   };
   const leg = (s) => {
     const foot = mid(p[`${s}_ankle`], p[`${s}_toe`]);
     const scale = manifest.views[view].foot_scale;
-    return `<g data-limb="${s}_leg">${pen(ctx, `${s}_leg`, [p.pelvis, p[`${s}_knee`], p[`${s}_ankle`]], ctx.width, ctx.ink, { smooth: 2 })}${ellipse(foot[0], foot[1], fw * scale, fh, dirs[`${s}_foot`], ctx.ink)}</g>`;
+    const off = sideOf(s, 'knee', p.pelvis) * b.hip * H * wide;
+    const hip = [p.pelvis[0] + off, p.pelvis[1]];
+    const knee = [p[`${s}_knee`][0] + off / 2, p[`${s}_knee`][1]];
+    return `<g data-limb="${s}_leg">${pen(ctx, `${s}_leg`, [hip, knee, p[`${s}_ankle`]], ctx.width, ctx.ink, { smooth: 3, taper: 'none' })}${ellipse(foot[0], foot[1], fw * scale, fh, dirs[`${s}_foot`], ctx.ink)}</g>`;
   };
-  const torso = pen(ctx, 'spine', [p.pelvis, p.spine_mid, p.neck_base, p.head_base], ctx.width, ctx.ink, { smooth: 2 });
   const scarfGeom = scarfShape(manifest, fk, scarfAngles);
   const tails = scarfGeom.tails.map((t, i) => `<path data-part="scarf_tail${i}" d="${markerFill(t.outline, { seed: `${ctx.seed}:scarf_tail${i}_fill`, shift: H * 0.0015 })}" fill="${ctx.accent}"/>`
     + `<path data-part="scarf_tail${i}_edge" d="${pathData(t.outline, true)}" fill="none" stroke="${ctx.ink}" stroke-width="${num(ctx.lines.fine[0])}" stroke-linejoin="round"/>`).join('');
@@ -482,10 +509,10 @@ export function drawHost(manifest, state) {
     ? `<g data-spark="1" opacity="${num(Math.min(1, spark))}"><path d="${pathData(Array.from({ length: 8 }, (_, i) => step(sparkAt, -90 + i * 45, (i % 2 ? 0.012 : 0.04) * H)), true)}" fill="${ctx.markers.yellow}" stroke="${ctx.ink}" stroke-width="${num(ctx.lines.fine[0])}"/></g>`
     : '';
   const apron = outfit === 'apron' ? apronShape(ctx, fk) : '';
-  // Far limbs behind the torso, near limbs in front; in the front view every limb is in front.
-  // Mirroring keeps the left limbs on the near side whichever way the host faces.
+  // Both legs go under the hem; the far arm is behind the body and the near arm in front, and in the front view both
+  // arms are in front. Mirroring keeps the left limbs on the near side whichever way the host faces.
   const body = view === 'front'
-    ? [tails, torso, leg('r'), leg('l'), apron, scarf, head, arm('r'), arm('l')]
-    : [arm('r'), leg('r'), tails, torso, leg('l'), apron, scarf, head, arm('l')];
+    ? [leg('r'), leg('l'), tails, torso, apron, scarf, head, arm('r'), arm('l')]
+    : [arm('r'), leg('r'), leg('l'), tails, torso, apron, scarf, head, arm('l')];
   return `<g data-host="${manifest.host}" data-gesture="${gesture}" data-expr="${expr}" data-view="${view}">${body.join('')}${sym}${sparkSvg}</g>`;
 }
