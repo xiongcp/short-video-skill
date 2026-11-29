@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { JOINTS } from '../skills/topic-to-video/scripts/lib/rig.mjs';
-import { hostRefSvg, svgHash } from '../tools/export-host.mjs';
+import { hostRefSvg, LABELS, svgHash } from '../tools/export-host.mjs';
 import { pngSize, pngText } from './helpers/png.mjs';
 
 const SKILL = join(import.meta.dirname, '../skills/topic-to-video');
@@ -74,4 +74,9 @@ test('host-ref.png matches manifest.json and was drawn from the current rig', ()
   assert.deepEqual(pngSize(png), { width: manifest.ref.width, height: manifest.ref.height });
   assert.ok(png.length <= 300 * 1024, `${png.length} bytes`);
   assert.equal(pngText(png, 'svg-sha256'), svgHash(hostRefSvg(manifest)), 'rig.mjs or manifest.json changed: run npm run export-host');
+});
+
+test('host-ref shows 小青 holding the magnifier, and the cheatsheet marks the glasses as always worn', () => {
+  assert.ok(hostRefSvg(manifest).includes('data-prop="magnifier"'));
+  assert.equal(LABELS.glasses, '圆眼镜（常戴）');
 });
