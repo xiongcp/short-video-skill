@@ -161,24 +161,27 @@ export function scarfShape(manifest, fk, tailAngles = null) {
 }
 
 /**
- * The 呆毛 as points in head units (R = 1, facing right, −y up): the shape manifest.ahoge.by_expr gives `expr`,
- * morphed from the shape of `fromExpr` by `mix` (0–1), bent `bend` degrees about its root (positive leans
- * forward), and lifted onto the hat when the outfit has a `crown` (小青人设设计 §3.1).
+ * The three 呆毛 strands, each as points from root to tip in head units (R = 1, facing right, −y up): the shape
+ * manifest.ahoge.by_expr gives `expr`, morphed from the shape of `fromExpr` by `mix` (0–1), each strand bent `bend`
+ * degrees about its own root (positive leans forward), and all three moved up onto the hat when the outfit has a
+ * `crown` (小青人设设计 §3.1, 小青新形象设计 §3.7).
  */
 export function ahogePoints(manifest, { expr, fromExpr = expr, mix = 1, bend = 0, outfit = 'none' }) {
   const a = manifest.ahoge;
   const shapeKey = (e) => (typeof e === 'string' && Object.hasOwn(a.by_expr, e) ? a.by_expr[e] : undefined);
-  const shape = (e) => resample(a.shapes[shapeKey(e)], a.count);
+  const shape = (e) => a.shapes[shapeKey(e)].map((strand) => resample(strand, a.count));
   const [from, to] = [shape(fromExpr), shape(expr)];
   const k = Math.max(0, Math.min(1, mix));
-  const pts = to.map(([u, v], i) => [from[i][0] + (u - from[i][0]) * k, from[i][1] + (v - from[i][1]) * k]);
-  const [ru, rv] = pts[0];
+  const strands = to.map((strand, s) => strand.map(([u, v], i) => [from[s][i][0] + (u - from[s][i][0]) * k, from[s][i][1] + (v - from[s][i][1]) * k]));
   const outfitSpec = typeof outfit === 'string' && manifest.outfits && Object.hasOwn(manifest.outfits, outfit) ? manifest.outfits[outfit] : undefined;
-  const lift = (outfitSpec?.crown ?? rv) - rv;
-  return pts.map(([u, v], i) => {
-    const deg = (bend * i) / (pts.length - 1);
-    const [c, sn] = [Math.cos(deg * RAD), Math.sin(deg * RAD)];
-    return [ru + (u - ru) * c - (v - rv) * sn, rv + (u - ru) * sn + (v - rv) * c + lift];
+  const lift = (outfitSpec?.crown ?? strands[0][0][1]) - strands[0][0][1];
+  return strands.map((pts) => {
+    const [ru, rv] = pts[0];
+    return pts.map(([u, v], i) => {
+      const deg = (bend * i) / (pts.length - 1);
+      const [c, sn] = [Math.cos(deg * RAD), Math.sin(deg * RAD)];
+      return [ru + (u - ru) * c - (v - rv) * sn, rv + (u - ru) * sn + (v - rv) * c + lift];
+    });
   });
 }
 
@@ -498,9 +501,13 @@ export function drawHost(manifest, state) {
   const headFrame = `translate(${num(p.head_center[0])} ${num(p.head_center[1])}) rotate(${num(dirs.head + 90)}) scale(${facing} 1)`;
   const hat = hatShape(ctx, outfit);
   const hatSvg = hat && k !== 1 ? `<g transform="translate(0 ${num(-(k - 1) * R)})">${hat}</g>` : hat;
+  // Three strands as three subpaths of one path (小青新形象设计 §3.7).
+  const strands = manifest.ahoge
+    ? ahogePoints(manifest, { expr, ...(ahoge ?? {}), outfit }).map((pts, i) => inkStroke(pts.map(([u, v]) => [u * R, (v - (k - 1)) * R]),
+      { seed: `${seed}:ahoge${i}`, width: ctx.width, wobble: ctx.wobble, taper: 'none', smooth: 2 }).d).join('')
+    : '';
   const hair = manifest.ahoge
-    ? `<g data-ahoge="${manifest.ahoge.by_expr[expr]}" transform="${headFrame}">${hatSvg}${pen(ctx, 'ahoge',
-      ahogePoints(manifest, { expr, ...(ahoge ?? {}), outfit }).map(([u, v]) => [u * R, (v - (k - 1)) * R]), ctx.width, ctx.ink, { smooth: 2, taper: 'end' })}</g>`
+    ? `<g data-ahoge="${manifest.ahoge.by_expr[expr]}" transform="${headFrame}">${hatSvg}<path data-part="ahoge" d="${strands}" fill="${ctx.ink}"/></g>`
     : '';
   // The paper head, the 呆毛, the ring and the face; a hat goes on top, with the 呆毛 out of its crown.
   const ring = squash(circlePoints(p.head_center[0], p.head_center[1], R, { seed: `${seed}:head-circle`, overdraw: 0.15 }), p.head_center, dirs.head, k);

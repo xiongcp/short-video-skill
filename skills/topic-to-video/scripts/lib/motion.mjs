@@ -1493,7 +1493,7 @@ export function evaluateHostAt(manifest, plan, t, audioFrame = { open: 0, width:
   // Final FK for bodyBbox & exact handPos / carriedPos
   const fk = forwardKinematics(manifest, angles, { view, facing, x: finalX, ground, lift, seatY });
   const topV = manifest.ahoge
-    ? Math.min(-1, ...ahogePoints(manifest, { expr, ...ahoge, outfit: plan.outfit ?? 'none' }).map(([, v]) => v)) - Math.max(0, headStretch)
+    ? Math.min(-1, ...ahogePoints(manifest, { expr, ...ahoge, outfit: plan.outfit ?? 'none' }).flat().map(([, v]) => v)) - Math.max(0, headStretch)
     : -1;
   const headTop = fk.points.head_center[1] + topV * fk.R;
   const bodyBbox = {

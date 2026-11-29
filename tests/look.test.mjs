@@ -57,3 +57,28 @@ test('the head is a paper-filled ring, with the 呆毛 between the fill and the 
     assert.ok(order.every((at, i) => at >= 0 && (i === 0 || order[i - 1] < at)), `${style}: ${order}`);
   }
 });
+
+test('every expression draws three 呆毛 strands as three subpaths of one path, and the five shapes all differ', () => {
+  for (const expr of Object.keys(manifest.expressions)) {
+    const paths = [...draw({ expr }).matchAll(/data-part="ahoge" d="([^"]+)"/g)];
+    assert.equal(paths.length, 1, expr);
+    assert.equal(count(paths[0][1], /M/g), 3, expr);
+  }
+  const shapes = Object.keys(manifest.ahoge.shapes);
+  assert.equal(shapes.length, 5);
+  const exprOf = (shape) => Object.keys(manifest.ahoge.by_expr).find((e) => manifest.ahoge.by_expr[e] === shape);
+  for (let i = 0; i < shapes.length; i += 1) {
+    assert.equal(manifest.ahoge.shapes[shapes[i]].length, 3, shapes[i]);
+    for (let j = i + 1; j < shapes.length; j += 1) {
+      assert.notDeepEqual(ahogePoints(manifest, { expr: exprOf(shapes[i]) }), ahogePoints(manifest, { expr: exprOf(shapes[j]) }), `${shapes[i]} vs ${shapes[j]}`);
+    }
+  }
+});
+
+test('the layout keeps clear of the highest point of the three strands', () => {
+  const s = evaluateHostAt(manifest, plan([], { startState: { ...START, expr: 'curious' } }), 1);
+  const fk = forwardKinematics(manifest, s.angles, { view: s.view, facing: s.facing, x: s.x, ground: s.ground, lift: s.lift, seatY: s.seatY });
+  const top = Math.min(...ahogePoints(manifest, { expr: 'curious', ...s.ahoge }).flat().map(([, v]) => v));
+  assert.ok(top < -1.6, `the question strand is the highest: ${top}`);
+  assert.ok(Math.abs(s.bodyBbox.y - (fk.points.head_center[1] + top * fk.R)) < 1e-9, `bodyBbox.y ${s.bodyBbox.y}`);
+});
