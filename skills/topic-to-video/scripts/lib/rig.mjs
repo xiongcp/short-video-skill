@@ -476,15 +476,18 @@ export function drawHost(manifest, state) {
     + `${pen(ctx, 'torso_edge0', edges[0], ctx.width, ctx.ink, { taper: 'none' })}${pen(ctx, 'torso_edge1', edges[1], ctx.width, ctx.ink, { taper: 'none' })}`
     + `${pen(ctx, 'torso_hem', hem, ctx.width, ctx.ink, { taper: 'none' })}</g>`;
   // An arm leaves the edge on its elbow's side, part way up; a leg leaves the hem on its knee's side of the pelvis.
+  // Within 0.04 H of the middle the root slides between the two sides, so a limb crossing over does not jump:
+  // -1 is the left side on screen, 1 the right.
   const sideOf = (s, joint, from) => {
-    const dx = p[`${s}_${joint}`][0] - from[0];
-    return Math.abs(dx) > 0.01 * H ? Math.sign(dx) : (s === ACTING ? facing : -facing);
+    const k = Math.max(0, Math.min(1, (p[`${s}_${joint}`][0] - from[0] + 0.04 * H) / (0.08 * H)));
+    return k * k * (3 - 2 * k) * 2 - 1;
   };
   const top = Math.round(spine.length * b.shoulder);
   const shoulders = [edges[0][top], edges[1][top]].sort((u, v) => u[0] - v[0]);
   const arm = (s) => {
     const holds = prop && propTransform(manifest, fk, prop).side === s ? heldProp(ctx, fk, prop) : '';
-    const shoulder = shoulders[sideOf(s, 'elbow', p.neck_base) > 0 ? 1 : 0];
+    const k = (sideOf(s, 'elbow', p.neck_base) + 1) / 2;
+    const shoulder = [shoulders[0][0] + (shoulders[1][0] - shoulders[0][0]) * k, shoulders[0][1] + (shoulders[1][1] - shoulders[0][1]) * k];
     return `<g data-limb="${s}_arm">${pen(ctx, `${s}_upper_arm`, [shoulder, p[`${s}_elbow`]], ctx.width, ctx.ink, { taper: 'none' })}<g data-joint="${s}_elbow" ${origin(p[`${s}_elbow`])}>`
       + `${pen(ctx, `${s}_forearm`, [p[`${s}_elbow`], p[`${s}_wrist`]], ctx.width, ctx.ink, { taper: 'none' })}${drawHand(s)}${holds}</g></g>`;
   };

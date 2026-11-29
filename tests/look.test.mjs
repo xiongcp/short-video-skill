@@ -157,3 +157,21 @@ test('profile, both READMEs, the site intro, the three references and the exampl
   for (const word of ['round glasses', 'a red tie', 'three cowlick strands']) assert.ok(readmeEn.includes(word), word);
   assert.ok(!readmeEn.includes('scarf'));
 });
+
+test('arm and leg roots slide between the body edges as the elbow or knee crosses the middle, with no one-frame jump', () => {
+  const idle = manifest.poses.idle.angles;
+  const start = (svg, part) => svg.match(new RegExp(`data-part="${part}" d="M(-?[\\d.]+) (-?[\\d.]+)`)).slice(1).map(Number);
+  const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  for (const view of VIEWS) {
+    for (const [joint, part, tip, from, to] of [['r_shoulder', 'r_upper_arm', 'r_forearm', -80, 80], ['r_hip', 'r_leg', null, -40, 40]]) {
+      let prev = null;
+      for (let a = from; a <= to; a += 1) {
+        const svg = draw({ view, angles: { ...idle, [joint]: a } });
+        const now = { root: start(svg, part), tip: tip ? start(svg, tip) : null };
+        // One degree moves the elbow about 1.2 px; the root may move as much again plus the pen's wobble, never 10–30 px.
+        if (prev) assert.ok(gap(now.root, prev.root) <= (tip ? gap(now.tip, prev.tip) : 0) + 3, `${view} ${joint} ${a}°: root moved ${gap(now.root, prev.root).toFixed(1)} px`);
+        prev = now;
+      }
+    }
+  }
+});
