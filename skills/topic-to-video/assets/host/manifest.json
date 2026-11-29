@@ -1,35 +1,37 @@
 {
   "host": "xiaoqing",
   "name": "小青",
-  "rig_version": 3,
+  "rig_version": 4,
   "height_px": 400,
-  "ref": {"file": "host-ref.png", "width": 1600, "height": 900, "sha256": "7ad5d33304d83a998c2b524f6a271f01ead783b9d481002d6a04bff28f10af4e"},
-  "ink": {"width": [0.022, 0.03], "lines": {"face": [0.008, 0.011], "symbol": [0.009, 0.013], "prop": [0.012, 0.016], "fine": [0.0075, 0.01], "scarf": [0.022, 0.03]}, "wobble": 0.004, "body": {"light": "#1f1f1f", "dark": "#f2f2f2"}, "accent": "#20a5a3", "markers": {"yellow": "#f6c945", "red": "#e05a47", "teal": "#7fd1cf"}},
+  "ref": {"file": "host-ref.png", "width": 1600, "height": 900, "sha256": "5f361d870db4d93204ffec9acb723bc257948a00e16fff966f43718f02dcad26"},
+  "ink": {"width": [0.016, 0.016], "lines": {"face": [0.012, 0.012], "symbol": [0.009, 0.013], "prop": [0.012, 0.016], "fine": [0.0075, 0.01], "tie": [0.012, 0.012]}, "wobble": 0.0024, "body": {"light": "#1f1f1f", "dark": "#f2f2f2"}, "accent": "#20a5a3", "tie": "#e8533a", "markers": {"yellow": "#f6c945", "red": "#e05a47", "teal": "#7fd1cf"}},
   "joints": {
     "pelvis": {"parent": null, "length": 0, "range": [-20, 20]},
     "waist": {"parent": "pelvis", "length": 0.135, "range": [-30, 45]},
     "chest": {"parent": "waist", "length": 0.135, "range": [-20, 30]},
     "neck": {"parent": "chest", "length": 0.04, "range": [-30, 30]},
-    "head": {"parent": "neck", "length": 0.235, "range": [-35, 35]},
+    "head": {"parent": "neck", "length": 0.26, "range": [-35, 35]},
     "l_shoulder": {"parent": "chest", "length": 0.16, "range": [-170, 170]},
     "l_elbow": {"parent": "l_shoulder", "length": 0.15, "range": [0, 150]},
     "l_wrist": {"parent": "l_elbow", "length": 0.04, "range": [-60, 60]},
     "r_shoulder": {"parent": "chest", "length": 0.16, "range": [-170, 170]},
     "r_elbow": {"parent": "r_shoulder", "length": 0.15, "range": [0, 150]},
     "r_wrist": {"parent": "r_elbow", "length": 0.04, "range": [-60, 60]},
-    "l_hip": {"parent": "pelvis", "length": 0.23, "range": [-30, 120]},
-    "l_knee": {"parent": "l_hip", "length": 0.225, "range": [0, 150]},
+    "l_hip": {"parent": "pelvis", "length": 0.218, "range": [-30, 120]},
+    "l_knee": {"parent": "l_hip", "length": 0.212, "range": [0, 150]},
     "l_ankle": {"parent": "l_knee", "length": 0.07, "range": [-30, 30]},
-    "r_hip": {"parent": "pelvis", "length": 0.23, "range": [-30, 120]},
-    "r_knee": {"parent": "r_hip", "length": 0.225, "range": [0, 150]},
+    "r_hip": {"parent": "pelvis", "length": 0.218, "range": [-30, 120]},
+    "r_knee": {"parent": "r_hip", "length": 0.212, "range": [0, 150]},
     "r_ankle": {"parent": "r_knee", "length": 0.07, "range": [-30, 30]}
   },
   "figure": {"hand": [0.045, 0.03], "hands": {"fist": {"size": [0.05, 0.04]}, "open": {"size": [0.06, 0.03], "thumb": 0.042}, "point": {"size": [0.05, 0.04]}}, "foot": [0.07, 0.025], "finger": 0.035, "face_scale": 1.2, "symbol_scale": 1.3},
   "views": {
-    "front": {"face_shift": 0, "eyes": [-0.3, 0.3], "foot_scale": 0.75, "scarf_width": 1},
-    "three_quarter": {"face_shift": 0.06, "eyes": [-0.2, 0.2], "foot_scale": 1, "scarf_width": 0.8},
-    "side": {"face_shift": 0.065, "eyes": [0.15], "foot_scale": 1, "scarf_width": 0.55}
+    "front": {"eyes": [-0.34, 0.34], "ears": [[[-0.96, -0.03], [-1.1, -0.02], [-1.16, 0.1], [-1.09, 0.22], [-0.95, 0.23]], [[0.96, -0.03], [1.1, -0.02], [1.16, 0.1], [1.09, 0.22], [0.95, 0.23]]], "temples": [[-0.97, 0.06], [0.97, 0.06]], "nose": [[0, 0.3], [0.07, 0.38], [0.06, 0.47], [-0.03, 0.5]], "mouth": {"x": 0, "width": 1.3}, "foot_scale": 0.75, "body_width": 1},
+    "three_quarter": {"eyes": [-0.05, 0.6], "ears": [[[-0.96, -0.03], [-1.1, -0.02], [-1.16, 0.1], [-1.09, 0.22], [-0.95, 0.23]]], "temples": [[-0.97, 0.06]], "nose": [[0.26, 0.3], [0.36, 0.38], [0.36, 0.48], [0.27, 0.52]], "mouth": {"x": 0.12, "width": 1.3}, "foot_scale": 1, "body_width": 0.8},
+    "side": {"eyes": [0.58], "ears": [[[-0.05, -0.04], [-0.19, -0.03], [-0.25, 0.1], [-0.18, 0.23], [-0.04, 0.24]]], "temples": [[-0.05, 0.06]], "nose": [[0.97, 0.26], [1.1, 0.37], [0.98, 0.44]], "mouth": {"x": 0.66, "width": 0.75}, "foot_scale": 1, "body_width": 0.55}
   },
+  "face": {"rim": 0.27, "eye_y": 0.12, "brow_y": -0.25, "mouth_y": 0.62},
+  "body": {"top": 0.036, "bottom": 0.068, "hem": 0.024, "hip": 0.026, "shoulder": 0.72},
   "expressions": {
     "explaining": {"eyes": "oval", "brow": {"angle": -5, "lift": 0}, "mouth": "smile"},
     "focused": {"eyes": "narrow", "brow": {"angle": 15, "lift": -0.0075}, "mouth": "line"},
@@ -52,10 +54,10 @@
     "sit": {"type": "hold", "view": "three_quarter", "support": "seat", "angles": {"pelvis": -20, "waist": 18, "chest": 14, "neck": 4, "head": 4, "l_shoulder": 18, "l_elbow": 96, "l_wrist": 0, "r_shoulder": -32, "r_elbow": 12, "l_hip": 120, "l_knee": 100, "l_ankle": -26, "r_hip": 120, "r_knee": 104, "r_ankle": -18}},
     "wave": {"type": "once", "seconds": 1.2, "view": "front", "support": "both", "hands": {"l": "open"}, "angles": {"chest": 4, "head": 6, "l_shoulder": 105, "l_elbow": 65, "l_wrist": 0, "r_shoulder": 14, "r_elbow": 12, "l_hip": 8, "l_knee": 2, "r_hip": 12, "r_knee": 6}},
     "jump": {"type": "once", "seconds": 0.8, "view": "front", "support": "both", "lift": 0.12, "hands": {"l": "open", "r": "open"}, "angles": {"chest": -4, "head": -6, "l_shoulder": 124, "l_elbow": 18, "r_shoulder": 116, "r_elbow": 24, "l_hip": 42, "l_knee": 58, "l_ankle": -15, "r_hip": 36, "r_knee": 48, "r_ankle": -10}},
-    "cheer": {"type": "once", "seconds": 1, "view": "front", "support": "both", "lift": 0.04, "hands": {"l": "open", "r": "open"}, "angles": {"chest": -2, "neck": -4, "head": -8, "l_shoulder": 124, "l_elbow": 18, "r_shoulder": 116, "r_elbow": 26, "l_hip": 12, "l_knee": 6, "r_hip": 16, "r_knee": 10}},
+    "cheer": {"type": "once", "seconds": 1, "view": "front", "support": "both", "lift": 0.04, "hands": {"l": "open", "r": "open"}, "angles": {"chest": -2, "neck": -4, "head": -8, "l_shoulder": 124, "l_elbow": 18, "r_shoulder": 112, "r_elbow": 26, "l_hip": 12, "l_knee": 6, "r_hip": 16, "r_knee": 10}},
     "tap": {"type": "once", "seconds": 0.6, "view": "three_quarter", "support": "r", "hands": {"l": "open"}, "angles": {"pelvis": 4, "waist": 10, "chest": 4, "head": -6, "l_shoulder": 100, "l_elbow": 15, "l_wrist": -25, "r_shoulder": -35, "r_elbow": 30, "l_hip": 20, "l_knee": 14, "l_ankle": 6, "r_hip": -2, "r_knee": 3}},
     "snap": {"type": "once", "seconds": 0.7, "view": "three_quarter", "support": "r", "angles": {"waist": -2, "chest": 4, "neck": -4, "head": -6, "l_shoulder": 60, "l_elbow": 110, "l_wrist": 10, "r_shoulder": -28, "r_elbow": 26, "l_hip": 16, "l_knee": 8, "l_ankle": 4, "r_hip": -6, "r_knee": 2}},
-    "lean_in": {"type": "hold", "view": "three_quarter", "support": "l", "hands": {"l": "open"}, "angles": {"pelvis": 4, "waist": 12, "chest": 10, "neck": 4, "head": -8, "l_shoulder": 128, "l_elbow": 57, "l_wrist": -20, "r_shoulder": -40, "r_elbow": 40, "l_hip": 2, "l_knee": 4, "r_hip": -14, "r_knee": 6, "r_ankle": -8}},
+    "lean_in": {"type": "hold", "view": "three_quarter", "support": "l", "hands": {"l": "open"}, "angles": {"pelvis": 4, "waist": 12, "chest": 10, "neck": 4, "head": -8, "l_shoulder": 124, "l_elbow": 57, "l_wrist": -20, "r_shoulder": -40, "r_elbow": 40, "l_hip": 2, "l_knee": 4, "r_hip": -14, "r_knee": 6, "r_ankle": -8}},
     "startle": {"type": "once", "seconds": 0.8, "view": "front", "support": "both", "hands": {"l": "open", "r": "open"}, "angles": {"pelvis": -4, "waist": -6, "chest": -6, "neck": -6, "head": -8, "l_shoulder": 118, "l_elbow": 48, "l_wrist": 10, "r_shoulder": 110, "r_elbow": 56, "r_wrist": 14, "l_hip": 14, "l_knee": 18, "r_hip": 10, "r_knee": 14}},
     "double_take": {"type": "once", "seconds": 1.0, "view": "three_quarter", "support": "l", "angles": {"waist": -4, "chest": -4, "neck": -8, "head": -12, "l_shoulder": 22, "l_elbow": 34, "l_wrist": 6, "r_shoulder": -30, "r_elbow": 24, "l_hip": 4, "l_knee": 4, "r_hip": 18, "r_knee": 12, "r_ankle": -10}},
     "scratch_head": {"type": "once", "seconds": 1.2, "view": "three_quarter", "support": "r", "angles": {"waist": -2, "chest": 4, "neck": 8, "head": 14, "l_shoulder": 154, "l_elbow": 55, "l_wrist": 40, "r_shoulder": -28, "r_elbow": 30, "l_hip": 14, "l_knee": 12, "r_hip": -4, "r_knee": 2}}
@@ -71,7 +73,7 @@
     "bulb": {"hand": "other", "grip": [0.01, 0], "arm": {"shoulder": 100, "elbow": 80, "wrist": 0}},
     "question": {"hand": "other", "grip": [0, 0], "arm": {"shoulder": 120, "elbow": 30, "wrist": 0}}
   },
-  "scarf": {"ring": [[-0.055, -0.022], [-0.036, -0.005], [0, 0.004], [0.036, -0.005], [0.055, -0.022]], "knot": 1, "tails": [{"angle": 18, "length": 0.13}, {"angle": 32, "length": 0.105}], "notch": 0.02, "stiffness": 120, "damping": 14},
+  "tie": {"knot": [[-0.017, -0.036], [0.017, -0.036], [0.011, -0.002], [-0.011, -0.002]], "blade": [[-0.009, -0.004], [0.009, -0.004], [0.023, 0.16], [0, 0.198], [-0.023, 0.16]], "shift": 0.012, "gain": 0.08, "stiffness": 120, "damping": 14},
   "lipsync": {"open_max": 0.16, "width": [0.12, 0.22]},
   "ahoge": {
     "count": 8,
@@ -79,17 +81,17 @@
     "spring": {"stiffness": 140, "damping": 8, "kick": 30},
     "by_expr": {"explaining": "curl", "focused": "curl", "curious": "question", "surprised": "straight", "worried": "droop", "frustrated": "droop", "happy": "spring", "proud": "spring", "amazed": "spring"},
     "shapes": {
-      "curl": [[0, -0.98], [0.06, -1.46], [0.28, -1.83], [0.59, -1.83], [0.67, -1.58], [0.48, -1.46]],
-      "question": [[0, -0.98], [0.03, -1.53], [-0.07, -1.94], [0.21, -2.24], [0.53, -2.09], [0.5, -1.79], [0.25, -1.68]],
-      "straight": [[0, -0.98], [-0.06, -1.46], [0.07, -1.83], [-0.04, -2.21], [0.08, -2.51]],
-      "droop": [[0, -0.98], [0.17, -1.34], [0.49, -1.46], [0.77, -1.31], [0.87, -1.04]],
-      "spring": [[0, -0.98], [0.08, -1.43], [0.34, -1.76], [0.64, -1.73], [0.7, -1.46], [0.5, -1.34], [0.42, -1.55]]
+      "curl": [[[-0.18, -0.9], [-0.16, -1.12], [0, -1.28], [0.22, -1.3]], [[0.02, -0.92], [0.07, -1.1], [0.22, -1.2], [0.4, -1.18]], [[0.2, -0.9], [0.27, -1.02], [0.4, -1.08], [0.54, -1.04]]],
+      "question": [[[-0.18, -0.9], [-0.16, -1.12], [0, -1.28], [0.22, -1.3]], [[0.02, -0.92], [0.07, -1.1], [0.22, -1.2], [0.4, -1.18]], [[0.2, -0.9], [0.25, -1.18], [0.14, -1.46], [0.32, -1.68], [0.58, -1.62], [0.6, -1.4], [0.42, -1.3]]],
+      "straight": [[[-0.18, -0.9], [-0.25, -1.12], [-0.23, -1.32], [-0.31, -1.52]], [[0.02, -0.92], [-0.02, -1.15], [0.05, -1.38], [0.01, -1.62]], [[0.2, -0.9], [0.27, -1.1], [0.26, -1.3], [0.36, -1.5]]],
+      "droop": [[[-0.18, -0.9], [-0.1, -1.1], [0.08, -1.12], [0.2, -0.92]], [[0.02, -0.92], [0.12, -1.08], [0.3, -1.08], [0.42, -0.86]], [[0.2, -0.9], [0.3, -1.0], [0.46, -0.98], [0.56, -0.78]]],
+      "spring": [[[-0.18, -0.9], [-0.17, -1.18], [-0.04, -1.36], [0.16, -1.38], [0.24, -1.24], [0.14, -1.14], [0.04, -1.2], [0.08, -1.3]], [[0.02, -0.92], [0.06, -1.14], [0.2, -1.28], [0.38, -1.28], [0.44, -1.16], [0.36, -1.08], [0.28, -1.13], [0.31, -1.21]], [[0.2, -0.9], [0.27, -1.04], [0.4, -1.13], [0.54, -1.1], [0.58, -1.0], [0.5, -0.95], [0.44, -1.0], [0.47, -1.06]]]
     }
   },
   "outfits": {
-    "glasses": {"rim": 0.26},
+    "glasses": {},
     "hardhat": {"crown": -1.3, "brim": -0.32, "half": 1.1, "front": 1.45, "marker": "yellow"},
     "chef_hat": {"crown": -2.1, "band": [-0.78, -1.1], "half": 0.72, "puffs": [[-0.45, -1.45], [0.05, -1.7], [0.5, -1.45]], "puff": 0.45, "fill": "#ffffff"},
-    "apron": {"from": 0.6, "below": 0.13, "width": [0.05, 0.08], "marker": "yellow"}
+    "apron": {"from": 0.6, "below": 0.13, "width": [0.032, 0.07], "marker": "yellow"}
   }
 }

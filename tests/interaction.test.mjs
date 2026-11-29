@@ -687,7 +687,7 @@ test('6. all 8 stage interactions reach target anchors within 2px at peak and re
   const pullFk = fkOf(pullPeak);
   assert.ok(dist(pullFk.points.l_hand, pullAnchorPt) <= 2, `pull hand err=${dist(pullFk.points.l_hand, pullAnchorPt).toFixed(2)}`);
 
-  // 6d. hold_up (1.5s): both arms overhead to [x, headTop - 24] within <= 2px, then returns after 1.5s
+  // 6d. hold_up (1.5s): both arms overhead to [x, headTop - 14] within <= 2px, then returns after 1.5s
   const holdPlan = makeHostStagePlan(
     { objects: [{ prop: 'package', label: '包裹', at: 'center' }] },
     [{ sentence: 0, do: 'hold_up', target: 0, timeMs: 500 }],
@@ -698,7 +698,7 @@ test('6. all 8 stage interactions reach target anchors within 2px at peak and re
   assert.equal(holdPeak.interacting, true);
   assert.equal(holdPeak.interaction?.kind, 'hold_up');
   const holdFk = fkOf(holdPeak);
-  const overheadTarget = [holdPeak.x, holdFk.points.head_center[1] - holdFk.R - 24];
+  const overheadTarget = [holdPeak.x, holdFk.points.head_center[1] - holdFk.R - 14];
   assert.ok(dist(holdFk.points.l_hand, overheadTarget) <= 2, `hold_up l_hand err=${dist(holdFk.points.l_hand, overheadTarget).toFixed(2)}`);
   assert.ok(dist(holdFk.points.r_hand, overheadTarget) <= 2, `hold_up r_hand err=${dist(holdFk.points.r_hand, overheadTarget).toFixed(2)}`);
   const holdAfter = evaluateHostAt(manifest, holdPlan, holdStart + 1.6);

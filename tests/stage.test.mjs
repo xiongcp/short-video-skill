@@ -445,11 +445,11 @@ test('stage move uses standSpots empty side, tap reaches anchors.front with tapI
   const handErr = Math.hypot(fk.points.l_hand[0] - docEl.anchors.front[0], fk.points.l_hand[1] - docEl.anchors.front[1]);
   assert.ok(handErr <= 15, `tap hand (${fk.points.l_hand}) should reach anchors.front (${docEl.anchors.front}), err=${handErr.toFixed(2)}`);
 
-  // 3. drawHost accepts style='chalkboard' (dark body ink #f2f2f2, keeps teal scarf #20a5a3)
+  // 3. drawHost accepts style='chalkboard' (dark body ink #f2f2f2, keeps the red tie #e8533a)
   const hostSvg = drawHost(manifest, peakTap);
   assert.ok(hostSvg.includes(manifest.ink.body.dark), 'chalkboard uses dark-bg light ink #f2f2f2');
   assert.ok(!hostSvg.includes(manifest.ink.body.light), 'chalkboard does not use #1f1f1f');
-  assert.ok(hostSvg.includes(manifest.ink.accent), 'teal scarf #20a5a3 stays constant');
+  assert.ok(hostSvg.includes(manifest.ink.tie), 'red tie #e8533a stays constant');
   assert.throws(() => drawHost(manifest, { gesture: 'idle', expr: 'explaining', style: 'invalid_style' }), /unknown style/);
 });
 
@@ -534,7 +534,7 @@ test('dual-theme world fixtures (cache paper+kitchen/street & flight chalkboard+
       }
       if (plan.shot.layout === 'host-left' || plan.shot.layout === 'stage') {
         assert.ok(frameA.vectorSvg.includes('data-host="xiaoqing"'), `${name} ${plan.id} must draw host`);
-        assert.ok(frameA.vectorSvg.includes(manifest.ink.accent), `${name} ${plan.id} must keep teal scarf ${manifest.ink.accent}`);
+        assert.ok(frameA.vectorSvg.includes(manifest.ink.tie), `${name} ${plan.id} must keep the red tie ${manifest.ink.tie}`);
         const movedOrStandingAway = Math.abs(frameA.hostMeta.x - 320) > 10 || Math.abs(plan.endHostState.x - 320) > 10;
         if (movedOrStandingAway) offBottomLeftCount += 1;
       }
@@ -548,7 +548,7 @@ test('dual-theme world fixtures (cache paper+kitchen/street & flight chalkboard+
     renderedByTheme[name] = frames;
   }
 
-  // Two themes have distinct paper colors, host body ink colors, and scene markers while sharing #20a5a3 scarf
+  // Two themes have distinct paper colors, host body ink colors, and scene markers while sharing the #e8533a tie
   const cacheStage = renderedByTheme.cache.find((r) => r.plan.shot.layout === 'stage').frame.vectorSvg;
   const cacheStreet = renderedByTheme.cache.find((r) => r.plan.shot.scene === 'street').frame.vectorSvg;
   const flightStage = renderedByTheme.flight.find((r) => r.plan.shot.layout === 'stage').frame.vectorSvg;

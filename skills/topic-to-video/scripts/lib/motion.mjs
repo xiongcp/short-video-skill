@@ -1,5 +1,5 @@
 // S2 motion engine for 小青: 2-bone analytical IK, staggered pose tweening with anticipation/overshoot,
-// procedural walk/trot/jump/wave/cheer/tap, automatic micro-acting, fixed-step 1/240s scarf spring
+// procedural walk/trot/jump/wave/cheer/tap, automatic micro-acting, fixed-step 1/240s tie spring
 // and standing spot solver (火柴人主持人设计 §5–§7).
 import { clamp01, easeInOutCubic, easeOutBack, easeOutCubic, lerp } from './ease.mjs';
 import { FRAMES } from './frame.mjs';
@@ -216,25 +216,25 @@ export function walkFrame(manifest, phase, { x = 400, ground = 930, facing = 1, 
   };
 }
 
-/** Deterministic fixed-step (1/240s) scarf tail spring simulation from rest at t = 0 (火柴人主持人设计 §5.8). */
-export function simulateScarfSpring(manifest, velocityFn, t) {
+/**
+ * The tie's swing in degrees at `t`, positive toward the host's back: a fixed-step (1/240 s) spring pulled toward the
+ * walking speed times manifest.tie.gain, started at rest 2 s before `t` (or at the shot start), so it hangs straight
+ * standing still, swings back on a walk either way and does not depend on the frame rate (小青新形象设计 §5.2).
+ */
+export function simulateTieSpring(manifest, velocityFn, t) {
   const dt = 1 / 240;
-  const steps = Math.max(0, Math.round(Math.max(0, t) / dt));
-  const k = manifest.scarf.stiffness ?? 120;
-  const c = manifest.scarf.damping ?? 14;
-  return manifest.scarf.tails.map((tail, idx) => {
-    let angle = tail.angle;
-    let omega = 0;
-    const gain = 0.08 + idx * 0.03;
-    for (let i = 0; i < steps; i += 1) {
-      const vx = velocityFn(i * dt);
-      const target = tail.angle + Math.max(-28, Math.min(35, vx * gain));
-      const acc = -k * (angle - target) - c * omega;
-      omega += acc * dt;
-      angle += omega * dt;
-    }
-    return angle;
-  });
+  const start = Math.max(0, t - 2);
+  const steps = Math.max(0, Math.round((t - start) / dt));
+  const { stiffness: k, damping: c, gain } = manifest.tie;
+  let angle = 0;
+  let omega = 0;
+  for (let i = 0; i < steps; i += 1) {
+    const target = Math.max(-28, Math.min(35, Math.abs(velocityFn(start + i * dt)) * gain));
+    const acc = -k * (angle - target) - c * omega;
+    omega += acc * dt;
+    angle += omega * dt;
+  }
+  return angle;
 }
 
 /**
@@ -1002,7 +1002,8 @@ function applyInteractionIK(manifest, ikOp, angles, { view, facing, x, ground, l
   }
   if (ikOp.kind === 'hold_up') {
     const fkHead = forwardKinematics(manifest, angles, { view: 'front', facing: 1, x, ground, lift });
-    const overhead = [x, fkHead.points.head_center[1] - fkHead.R - 24];
+    // 14 px over the head: the arms are 0.35 H long and the shoulder joint stops at 170°.
+    const overhead = [x, fkHead.points.head_center[1] - fkHead.R - 14];
     const chestPt = [x, Math.max(overhead[1] + 40, ground - 0.56 * H)];
     let holdTarget = overhead;
     if (ikOp.u < 0.25) {
@@ -1395,7 +1396,7 @@ export function evaluateHostAt(manifest, plan, t, audioFrame = { open: 0, width:
     }
   }
 
-  // Walk velocity at any time, for the scarf and the 呆毛 springs
+  // Walk velocity at any time, for the tie and the 呆毛 springs
   const velAt = (ts) => {
     for (const seg of walkSegments) {
       if (ts >= seg.t0 && ts < seg.t1 && seg.t1 > seg.t0) {
@@ -1485,14 +1486,14 @@ export function evaluateHostAt(manifest, plan, t, audioFrame = { open: 0, width:
   const squash = (manifest.expressions && Object.hasOwn(manifest.expressions, expr) ? manifest.expressions[expr].squash : 0) ?? 0;
   const headStretch = t - exprChangedAt >= 0 && t - exprChangedAt < 0.3 ? squash * (1 - easeOutCubic((t - exprChangedAt) / 0.3)) : 0;
 
-  // Deterministic scarf spring (velocity sampled from walk segments)
-  const scarfAngles = simulateScarfSpring(manifest, velAt, Math.min(t, 3));
+  // Deterministic tie spring (velocity sampled from walk segments)
+  const tieAngle = simulateTieSpring(manifest, velAt, t);
   const symbolOpacity = exprChangedAt >= 0 ? clamp01((t - exprChangedAt) / 0.2) : 1;
 
   // Final FK for bodyBbox & exact handPos / carriedPos
   const fk = forwardKinematics(manifest, angles, { view, facing, x: finalX, ground, lift, seatY });
   const topV = manifest.ahoge
-    ? Math.min(-1, ...ahogePoints(manifest, { expr, ...ahoge, outfit: plan.outfit ?? 'none' }).map(([, v]) => v)) - Math.max(0, headStretch)
+    ? Math.min(-1, ...ahogePoints(manifest, { expr, ...ahoge, outfit: plan.outfit ?? 'none' }).flat().map(([, v]) => v)) - Math.max(0, headStretch)
     : -1;
   const headTop = fk.points.head_center[1] + topV * fk.R;
   const bodyBbox = {
@@ -1537,7 +1538,7 @@ export function evaluateHostAt(manifest, plan, t, audioFrame = { open: 0, width:
     mouthOpen: audioFrame?.open ?? 0,
     mouthWidth: audioFrame?.width ?? 0.5,
     gaze: gazeOverride ?? micro.gaze,
-    scarfAngles,
+    tieAngle,
     outfit: plan.outfit ?? 'none',
     ahoge,
     headStretch,

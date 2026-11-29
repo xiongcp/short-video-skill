@@ -2,7 +2,7 @@
 // (火柴人主持人设计 §3–§6). Pure functions without dependencies; every shape comes from manifest.json and a seed,
 // so the same input draws the same SVG. Motion, inverse kinematics and tweening come in S2.
 
-import { circlePoints, inkStroke, markerFill, num, pathData, resample } from './ink.mjs';
+import { chaikin, circlePoints, inkStroke, markerFill, num, pathData, resample } from './ink.mjs';
 import { resolveStyle } from './world.mjs';
 
 export const JOINTS = ['pelvis', 'waist', 'chest', 'neck', 'head', 'l_shoulder', 'l_elbow', 'l_wrist', 'r_shoulder', 'r_elbow', 'r_wrist',
@@ -132,53 +132,47 @@ export function propTransform(manifest, fk, prop) {
   return { x, y, angle: fk.dirs[`${side}_hand`], grip: [gx, gy], side };
 }
 
-/** Collar polyline and notched ribbon outlines for the teal scarf, mirrored with `fk.facing`. */
-export function scarfShape(manifest, fk, tailAngles = null) {
+/** The red tie's knot and blade outlines in px, laid down the spine from the neck and mirrored with `fk.facing`.
+ *  The blade swings `angle` degrees about the middle of its top edge; a positive angle swings it toward the host's back
+ *  (小青新形象设计 §4.3). */
+export function tieShape(manifest, fk, angle = 0) {
   const { points: p, H, view, facing } = fk;
-  const wide = manifest.views[view].scarf_width;
-  const ring = manifest.scarf.ring.map(([u, w]) => [p.neck_base[0] + facing * u * wide * H, p.neck_base[1] + w * H]);
-  const knot = ring[manifest.scarf.knot];
-  const notch = (manifest.scarf.notch ?? 0.02) * H;
-  const tails = manifest.scarf.tails.map((t, i) => {
-    const a = tailAngles?.[i] ?? t.angle;
-    const deg1 = 90 + facing * a;
-    const deg2 = 90 + facing * a * 1.4;
-    const midDeg = (deg1 + deg2) / 2;
-    const bend = step(knot, deg1, (t.length * H) / 2);
-    const tip = step(bend, deg2, (t.length * H) / 2);
-    const outline = [
-      step(knot, deg1 - facing * 90, 0.015 * H),
-      step(bend, midDeg - facing * 90, 0.013 * H),
-      step(tip, deg2 - facing * 90, 0.011 * H),
-      step(tip, deg2 + 180, notch),
-      step(tip, deg2 + facing * 90, 0.011 * H),
-      step(bend, midDeg + facing * 90, 0.013 * H),
-      step(knot, deg1 + facing * 90, 0.015 * H),
-    ];
-    return { outline, tip };
-  });
-  return { ring, tails };
+  const t = manifest.tie;
+  const len = Math.hypot(p.spine_mid[0] - p.neck_base[0], p.spine_mid[1] - p.neck_base[1]);
+  const down = [(p.spine_mid[0] - p.neck_base[0]) / len, (p.spine_mid[1] - p.neck_base[1]) / len];
+  const shift = view === 'front' ? 0 : t.shift;
+  // u runs toward the side the host faces and w down the spine, both in H.
+  const at = ([u, w]) => [p.neck_base[0] + (down[1] * facing * (u + shift) + down[0] * w) * H, p.neck_base[1] + (-down[0] * facing * (u + shift) + down[1] * w) * H];
+  const [pu, pw] = mid(t.blade[0], t.blade[1]);
+  const [c, s] = [Math.cos(angle * RAD), Math.sin(angle * RAD)];
+  return {
+    knot: t.knot.map(at),
+    blade: t.blade.map(([u, w]) => at([pu + (u - pu) * c - (w - pw) * s, pw + (u - pu) * s + (w - pw) * c])),
+  };
 }
 
 /**
- * The 呆毛 as points in head units (R = 1, facing right, −y up): the shape manifest.ahoge.by_expr gives `expr`,
- * morphed from the shape of `fromExpr` by `mix` (0–1), bent `bend` degrees about its root (positive leans
- * forward), and lifted onto the hat when the outfit has a `crown` (小青人设设计 §3.1).
+ * The three 呆毛 strands, each as points from root to tip in head units (R = 1, facing right, −y up): the shape
+ * manifest.ahoge.by_expr gives `expr`, morphed from the shape of `fromExpr` by `mix` (0–1), each strand bent `bend`
+ * degrees about its own root (positive leans forward), and all three moved up onto the hat when the outfit has a
+ * `crown` (小青人设设计 §3.1, 小青新形象设计 §3.7).
  */
 export function ahogePoints(manifest, { expr, fromExpr = expr, mix = 1, bend = 0, outfit = 'none' }) {
   const a = manifest.ahoge;
   const shapeKey = (e) => (typeof e === 'string' && Object.hasOwn(a.by_expr, e) ? a.by_expr[e] : undefined);
-  const shape = (e) => resample(a.shapes[shapeKey(e)], a.count);
+  const shape = (e) => a.shapes[shapeKey(e)].map((strand) => resample(strand, a.count));
   const [from, to] = [shape(fromExpr), shape(expr)];
   const k = Math.max(0, Math.min(1, mix));
-  const pts = to.map(([u, v], i) => [from[i][0] + (u - from[i][0]) * k, from[i][1] + (v - from[i][1]) * k]);
-  const [ru, rv] = pts[0];
+  const strands = to.map((strand, s) => strand.map(([u, v], i) => [from[s][i][0] + (u - from[s][i][0]) * k, from[s][i][1] + (v - from[s][i][1]) * k]));
   const outfitSpec = typeof outfit === 'string' && manifest.outfits && Object.hasOwn(manifest.outfits, outfit) ? manifest.outfits[outfit] : undefined;
-  const lift = (outfitSpec?.crown ?? rv) - rv;
-  return pts.map(([u, v], i) => {
-    const deg = (bend * i) / (pts.length - 1);
-    const [c, sn] = [Math.cos(deg * RAD), Math.sin(deg * RAD)];
-    return [ru + (u - ru) * c - (v - rv) * sn, rv + (u - ru) * sn + (v - rv) * c + lift];
+  const lift = (outfitSpec?.crown ?? strands[0][0][1]) - strands[0][0][1];
+  return strands.map((pts) => {
+    const [ru, rv] = pts[0];
+    return pts.map(([u, v], i) => {
+      const deg = (bend * i) / (pts.length - 1);
+      const [c, sn] = [Math.cos(deg * RAD), Math.sin(deg * RAD)];
+      return [ru + (u - ru) * c - (v - rv) * sn, rv + (u - ru) * sn + (v - rv) * c + lift];
+    });
   });
 }
 
@@ -191,21 +185,23 @@ function pen(ctx, name, points, width = ctx.width, color = ctx.ink, opts = {}) {
   return `<path data-part="${name}" d="${inkStroke(points, { seed: `${ctx.seed}:${name}`, width, wobble: ctx.wobble, ...opts }).d}" fill="${color}"/>`;
 }
 
-// Face features in head units (R = 1), drawn for a host facing right around (0, 0).
-function face(base, expr, view, blink, { mouthOpen = 0, mouthWidth = 0.5, gaze = null, outfit = 'none' } = {}) {
+// Face features in head units (R = 1), drawn for a host facing right around (0, 0): eyes inside the round glasses,
+// ears, a hooked nose, brows and a mouth (小青新形象设计 §3.2–§3.6).
+function face(base, expr, view, blink, { mouthOpen = 0, mouthWidth = 0.5, gaze = null } = {}) {
   const ctx = { ...base, wobble: base.wobble * 0.2 }; // small features need a steadier hand
   const e = ctx.manifest.expressions[expr];
   const v = ctx.manifest.views[view];
+  const f = ctx.manifest.face;
   const R = ctx.R;
   const fs = ctx.manifest.figure.face_scale ?? 1;
-  const shift = (v.face_shift * ctx.H) / R;
   const line = ctx.lines.face;
-  const at = (u, w) => [(shift + u) * R, w * R];
+  const at = (u, w) => [u * R, w * R];
+  const draw = (name, pts, smooth = 0) => pen(ctx, name, pts.map(([u, w]) => at(u, w)), line, ctx.ink, { smooth });
   const [gx, gy] = gaze ? [gaze[0] * R, gaze[1] * R] : [0, 0];
   const parts = [];
   const eyes = v.eyes.map((u, i) => {
     const scale = e.eye_scale?.[i] ?? 1;
-    const [bx, by] = at(u, -0.02);
+    const [bx, by] = at(u, f.eye_y);
     const [cx, cy] = [bx + gx, by + gy];
     const k = scale * fs * R;
     if (blink >= 0.5) return pen(ctx, `eye${i}`, [[cx - 0.08 * k, cy], [cx + 0.08 * k, cy]], line);
@@ -221,32 +217,34 @@ function face(base, expr, view, blink, { mouthOpen = 0, mouthWidth = 0.5, gaze =
       default: throw new Error(`unknown eyes ${e.eyes}`);
     }
   });
-  const eyeCenter = at(v.eyes.reduce((s, u) => s + u, 0) / v.eyes.length, -0.02);
+  const eyeCenter = at(v.eyes.reduce((s, u) => s + u, 0) / v.eyes.length, f.eye_y);
   parts.push(`<g data-face-part="eyes" style="transform-origin:${num(eyeCenter[0])}px ${num(eyeCenter[1])}px">${eyes.join('')}</g>`);
-  if (outfit === 'glasses') {
-    const xs = v.eyes.map((u) => at(u, 0)[0]);
-    const rr = Math.min(ctx.manifest.outfits.glasses.rim * R, xs.length > 1 ? (xs[1] - xs[0]) / 2 - ctx.lines.fine[1] * 0.6 : Infinity);
-    const rims = xs.map((gx0, i) => pen(ctx, `glasses${i}`, circlePoints(gx0, -0.02 * R, rr, { seed: `${ctx.seed}:glasses${i}`, overdraw: 0.2, count: 32 }), ctx.lines.fine));
-    const bridge = xs.length > 1 ? pen(ctx, 'glasses_bridge', [[xs[0] + rr, -0.06 * R], [(xs[0] + xs[1]) / 2, -0.12 * R], [xs[1] - rr, -0.06 * R]], ctx.lines.fine) : '';
-    const arm = view === 'front' ? '' : pen(ctx, 'glasses_arm', [[xs[0] - rr, -0.05 * R], [-0.92 * R, -0.12 * R]], ctx.lines.fine);
-    parts.push(`<g data-outfit="glasses">${rims.join('')}${bridge}${arm}</g>`);
-  }
+  // The glasses are always on: a rim round each eye, a bridge between two rims and a temple back to each ear.
+  const [left, right] = [Math.min(...v.eyes) - f.rim, Math.max(...v.eyes) + f.rim];
+  const rims = v.eyes.map((u, i) => pen(ctx, `glasses${i}`, circlePoints(u * R, f.eye_y * R, f.rim * R, { seed: `${ctx.seed}:glasses${i}`, overdraw: 0.15, count: 32 }), line));
+  const bridge = v.eyes.length > 1 ? draw('glasses_bridge', [[v.eyes[0] + f.rim, 0.07], [(v.eyes[0] + v.eyes[1]) / 2, 0.02], [v.eyes[1] - f.rim, 0.07]], 1) : '';
+  const temples = v.temples.map(([u, w], i) => draw(`glasses_temple${i}`, [[u < 0 ? left : right, 0.08], [u, w]]));
+  parts.push(`<g data-part="glasses">${rims.join('')}${bridge}${temples.join('')}</g>`);
+  v.ears.forEach((pts, i) => parts.push(draw(`ear${i}`, pts, 2)));
+  parts.push(draw('nose', v.nose, 2));
   v.eyes.forEach((u, i) => {
     const inward = u < 0 ? 1 : -1;
     const raise = (e.brow.lift * ctx.H) / R + (i === 0 ? 1 : -0.5) * ((e.brow.asym ?? 0) * ctx.H) / R;
-    const [cx, cy] = at(u, -0.36 - raise);
+    const [cx, cy] = at(u, f.brow_y - raise);
     const t = inward * e.brow.angle * RAD;
     const end = (sign) => [cx + sign * 0.13 * fs * R * Math.cos(t), cy + sign * 0.13 * fs * R * Math.sin(t)];
-    parts.push(pen(ctx, `brow${i}`, [end(-1), [cx, cy - 0.025 * fs * R], end(1)], line));
+    parts.push(pen(ctx, `brow${i}`, [end(-1), [cx, cy - 0.025 * fs * R], end(1)], line, ctx.ink, { smooth: 1 }));
   });
-  const [mx, my] = at(v.eyes.length === 1 ? v.eyes[0] - 0.05 : 0, 0.42);
-  const m = (u, w) => [mx + u * fs * R, my + w * fs * R];
+  const [mx, my] = at(v.mouth.x, f.mouth_y);
+  const m = (u, w) => [mx + u * fs * v.mouth.width * R, my + w * fs * R];
+  // A short tick at each end of the smile; sign 1 is the left end.
+  const tick = ([x, y], sign) => pen(ctx, `mouth_tick${sign > 0 ? 0 : 1}`, [[x - sign * 0.06 * R, y - 0.05 * R], [x + sign * 0.02 * R, y + 0.03 * R]], line);
   const mouth = {
-    smile: () => pen(ctx, 'mouth', [m(-0.17, 0), m(0, 0.07), m(0.17, 0)], line),
+    smile: () => pen(ctx, 'mouth', [m(-0.2, 0), m(0, 0.14), m(0.2, 0)], line, ctx.ink, { smooth: 2 }) + tick(m(-0.2, 0), 1) + tick(m(0.2, 0), -1),
     line: () => pen(ctx, 'mouth', [m(-0.14, 0.02), m(0.14, 0.02)], line),
     grin: () => `<path d="M${num(m(-0.2, 0)[0])} ${num(my)}L${num(m(0.2, 0)[0])} ${num(my)}Q${num(m(0.2, 0.26)[0])} ${num(m(0, 0.26)[1])} ${num(mx)} ${num(m(0, 0.26)[1])}Q${num(m(-0.2, 0)[0])} ${num(m(0, 0.26)[1])} ${num(m(-0.2, 0)[0])} ${num(my)}Z" fill="${ctx.ink}"/>`,
-    o: () => ellipse(mx, my + 0.03 * fs * R, 0.055 * fs * R, 0.065 * fs * R, 0, ctx.ink),
-    gasp: () => ellipse(mx, my + 0.05 * fs * R, 0.1 * fs * R, 0.15 * fs * R, 0, ctx.ink),
+    o: () => ellipse(mx, my + 0.03 * fs * R, 0.055 * fs * v.mouth.width * R, 0.065 * fs * R, 0, ctx.ink),
+    gasp: () => ellipse(mx, my + 0.05 * fs * R, 0.1 * fs * v.mouth.width * R, 0.15 * fs * R, 0, ctx.ink),
     wave: () => pen(ctx, 'mouth', [m(-0.17, 0.02), m(-0.085, -0.02), m(0, 0.02), m(0.085, -0.02), m(0.17, 0.02)], line),
     teeth: () => [pen(ctx, 'mouth', [m(-0.17, -0.05), m(0.17, -0.05), m(0.17, 0.08), m(-0.17, 0.08), m(-0.17, -0.05)], line),
       pen(ctx, 'teeth', [m(-0.17, 0.015), m(0.17, 0.015)], line)].join(''),
@@ -302,8 +300,9 @@ function symbol(base, name, [cx, cy], facing) {
   }
 }
 
-// Props in their own frame: x runs along the hand, the grip (manifest.props[name].grip) is where the hand holds it.
-function propShape(ctx, name) {
+// Props in their own frame: x runs along the hand, the grip (manifest.props[name].grip) is where the hand holds it;
+// `angle` is the hand's direction on screen, for marks that must not turn with the hand.
+function propShape(ctx, name, angle = 0) {
   const H = ctx.H;
   const u = (v) => v * H;
   const line = ctx.lines.prop;
@@ -313,8 +312,19 @@ function propShape(ctx, name) {
   switch (name) {
     case 'pointer':
       return pen(ctx, 'pointer', [[u(-0.02), 0], [u(0.3), 0]], ctx.lines.fine) + ellipse(u(0.3), 0, u(0.012), u(0.012), 0, ctx.markers.red);
-    case 'magnifier':
-      return fill(ring(0.105, 0, 0.042, 'lens-fill'), ctx.markers.teal, 'lens') + pen(ctx, 'handle', [[u(-0.01), 0], [u(0.062), 0]], line) + pen(ctx, 'lens', ring(0.105, 0, 0.045, 'lens'), line);
+    case 'magnifier': {
+      // 小青新形象设计 §4.6: a clear lens with two glints at its upper left, a thick rim, a collar and a handle.
+      const [cx, r] = [u(0.13), u(0.052)];
+      const g0 = 200 - angle;
+      const glint = (a0, a1, count) => Array.from({ length: count }, (_, i) => step([cx, 0], a0 + ((a1 - a0) * i) / (count - 1), r * 0.68));
+      const thin = [ctx.lines.fine[0], ctx.lines.fine[0]];
+      return `<circle data-part="lens" cx="${num(cx)}" cy="0" r="${num(r)}" fill="#ffffff" fill-opacity="0.6"/>`
+        + pen(ctx, 'lens_glint0', glint(g0, g0 + 42, 8), thin, ctx.ink, { taper: 'none' })
+        + pen(ctx, 'lens_glint1', glint(g0 + 56, g0 + 66, 4), thin, ctx.ink, { taper: 'none' })
+        + pen(ctx, 'lens_rim', circlePoints(cx, 0, r, { seed: `${ctx.seed}:lens_rim`, overdraw: 0.12, count: 40 }), [u(0.015), u(0.015)], ctx.ink, { taper: 'none' })
+        + pen(ctx, 'handle', [[u(-0.015), 0], [u(0.07), 0]], [u(0.021), u(0.021)], ctx.ink, { taper: 'none' })
+        + `<rect data-part="collar" x="${num(u(0.066))}" y="${num(-u(0.017))}" width="${num(u(0.015))}" height="${num(u(0.034))}" rx="${num(u(0.004))}" fill="${ctx.ink}"/>`;
+    }
     case 'phone':
       return fill(rect(0.012, -0.022, 0.085, 0.022), ctx.markers.teal, 'screen') + pen(ctx, 'phone', rect(0, -0.03, 0.1, 0.03), line);
     case 'doc':
@@ -361,7 +371,7 @@ function apronShape(ctx, fk) {
   const len = Math.hypot(p.neck_base[0] - p.pelvis[0], p.neck_base[1] - p.pelvis[1]);
   const a = [(p.neck_base[0] - p.pelvis[0]) / len, (p.neck_base[1] - p.pelvis[1]) / len];
   const n = [-a[1], a[0]];
-  const wide = ctx.manifest.views[view].scarf_width;
+  const wide = ctx.manifest.views[view].body_width;
   const top = [p.pelvis[0] + a[0] * len * o.from, p.pelvis[1] + a[1] * len * o.from];
   const bottom = [p.pelvis[0] - a[0] * o.below * H, p.pelvis[1] - a[1] * o.below * H];
   const [wt, wb] = o.width.map((w) => w * H * wide);
@@ -384,7 +394,7 @@ function squash(points, [cx, cy], headDir, k) {
 
 function heldProp(ctx, fk, prop) {
   const t = propTransform(ctx.manifest, fk, prop);
-  return `<g data-prop="${prop}" transform="translate(${num(t.x)} ${num(t.y)}) rotate(${num(t.angle)}) translate(${num(-t.grip[0])} ${num(-t.grip[1])})">${propShape(ctx, prop)}</g>`;
+  return `<g data-prop="${prop}" transform="translate(${num(t.x)} ${num(t.y)}) rotate(${num(t.angle)}) translate(${num(-t.grip[0])} ${num(-t.grip[1])})">${propShape(ctx, prop, t.angle)}</g>`;
 }
 
 /**
@@ -396,7 +406,7 @@ function heldProp(ctx, fk, prop) {
 export function drawHost(manifest, state) {
   const {
     gesture, expr, facing = 1, x = 0, ground = 0, blink = 0, theme = 'light', style = undefined, seed = 'host',
-    angles = null, lift = null, seatY = null, mouthOpen = 0, mouthWidth = 0.5, gaze = null, scarfAngles = null, hands = null, symbolOpacity = 1,
+    angles = null, lift = null, seatY = null, mouthOpen = 0, mouthWidth = 0.5, gaze = null, tieAngle = 0, hands = null, symbolOpacity = 1,
     outfit = 'none', ahoge = null, headStretch = 0, spark = 0,
   } = state;
   const prop = state.prop === 'none' ? undefined : state.prop; // the prop cue's none puts the prop down
@@ -417,10 +427,10 @@ export function drawHost(manifest, state) {
   if (typeof view !== 'string' || !manifest.views || !Object.hasOwn(manifest.views, view)) throw new Error(`unknown view ${view}`);
   const fk = forwardKinematics(manifest, angles ?? poseAngles(manifest, gesture, prop, view), { view, facing, x, ground, lift: lift ?? pose.lift ?? 0, seatY });
   const { points: p, dirs, H, R } = fk;
-  const defaultLines = { face: [0.008, 0.011], symbol: [0.009, 0.013], prop: [0.012, 0.016], fine: [0.0075, 0.01], scarf: manifest.ink.width };
+  const defaultLines = { face: [0.008, 0.011], symbol: [0.009, 0.013], prop: [0.012, 0.016], fine: [0.0075, 0.01], tie: [0.012, 0.012] };
   const rawLines = { ...defaultLines, ...(manifest.ink.lines ?? {}) };
   const ctx = {
-    manifest, seed, H, R, ink: bodyInk, accent: manifest.ink.accent, markers: manifest.ink.markers,
+    manifest, seed, H, R, ink: bodyInk, paper: resolvedStyle.palette.paper, accent: manifest.ink.accent, tie: manifest.ink.tie, markers: manifest.ink.markers,
     width: manifest.ink.width.map((w) => w * H),
     lines: Object.fromEntries(Object.entries(rawLines).map(([k, w]) => [k, w.map((v) => v * H)])),
     wobble: manifest.ink.wobble * H,
@@ -448,31 +458,67 @@ export function drawHost(manifest, state) {
     }
     return `<g data-hand="${type}">${ellipse(center[0], center[1], hw, hh, dir, ctx.ink)}${extra}</g>`;
   };
+  // The torso: two edge lines off the smoothed spine, wider at the hips, a hem and a paper fill (小青新形象设计 §4.1).
+  const spine = chaikin([p.pelvis, p.spine_mid, p.neck_base, p.head_base], 2);
+  const b = manifest.body;
+  const wide = manifest.views[view].body_width;
+  const edge = (sign) => spine.map((pt, i) => {
+    const [a, c] = [spine[Math.max(0, i - 1)], spine[Math.min(spine.length - 1, i + 1)]];
+    const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+    const w = (b.bottom + (b.top - b.bottom) * (i / (spine.length - 1))) * H * wide;
+    return [pt[0] - (sign * (c[1] - a[1]) * w) / l, pt[1] + (sign * (c[0] - a[0]) * w) / l];
+  });
+  const edges = [edge(1), edge(-1)];
+  const sink = Math.hypot(spine[0][0] - spine[1][0], spine[0][1] - spine[1][1]) || 1;
+  const hem = chaikin([edges[0][0], [(edges[0][0][0] + edges[1][0][0]) / 2 + ((spine[0][0] - spine[1][0]) / sink) * b.hem * H,
+    (edges[0][0][1] + edges[1][0][1]) / 2 + ((spine[0][1] - spine[1][1]) / sink) * b.hem * H], edges[1][0]], 2);
+  const torso = `<g data-part="torso"><path data-part="torso_fill" d="${pathData([...[...edges[0]].reverse(), ...hem.slice(1, -1), ...edges[1]], true)}" fill="${ctx.paper}"/>`
+    + `${pen(ctx, 'torso_edge0', edges[0], ctx.width, ctx.ink, { taper: 'none' })}${pen(ctx, 'torso_edge1', edges[1], ctx.width, ctx.ink, { taper: 'none' })}`
+    + `${pen(ctx, 'torso_hem', hem, ctx.width, ctx.ink, { taper: 'none' })}</g>`;
+  // An arm leaves the edge on its elbow's side, part way up; a leg leaves the hem on its knee's side of the pelvis.
+  // Within 0.04 H of the middle the root slides between the two sides, so a limb crossing over does not jump:
+  // -1 is the left side on screen, 1 the right.
+  const sideOf = (s, joint, from) => {
+    const k = Math.max(0, Math.min(1, (p[`${s}_${joint}`][0] - from[0] + 0.04 * H) / (0.08 * H)));
+    return k * k * (3 - 2 * k) * 2 - 1;
+  };
+  const top = Math.round(spine.length * b.shoulder);
+  const shoulders = [edges[0][top], edges[1][top]].sort((u, v) => u[0] - v[0]);
   const arm = (s) => {
     const holds = prop && propTransform(manifest, fk, prop).side === s ? heldProp(ctx, fk, prop) : '';
-    return `<g data-limb="${s}_arm">${pen(ctx, `${s}_upper_arm`, [p.neck_base, p[`${s}_elbow`]], ctx.width, ctx.ink, { taper: 'start' })}<g data-joint="${s}_elbow" ${origin(p[`${s}_elbow`])}>`
-      + `${pen(ctx, `${s}_forearm`, [p[`${s}_elbow`], p[`${s}_wrist`]], ctx.width, ctx.ink, { taper: 'end' })}${drawHand(s)}${holds}</g></g>`;
+    const k = (sideOf(s, 'elbow', p.neck_base) + 1) / 2;
+    const shoulder = [shoulders[0][0] + (shoulders[1][0] - shoulders[0][0]) * k, shoulders[0][1] + (shoulders[1][1] - shoulders[0][1]) * k];
+    return `<g data-limb="${s}_arm">${pen(ctx, `${s}_upper_arm`, [shoulder, p[`${s}_elbow`]], ctx.width, ctx.ink, { taper: 'none' })}<g data-joint="${s}_elbow" ${origin(p[`${s}_elbow`])}>`
+      + `${pen(ctx, `${s}_forearm`, [p[`${s}_elbow`], p[`${s}_wrist`]], ctx.width, ctx.ink, { taper: 'none' })}${drawHand(s)}${holds}</g></g>`;
   };
   const leg = (s) => {
     const foot = mid(p[`${s}_ankle`], p[`${s}_toe`]);
     const scale = manifest.views[view].foot_scale;
-    return `<g data-limb="${s}_leg">${pen(ctx, `${s}_leg`, [p.pelvis, p[`${s}_knee`], p[`${s}_ankle`]], ctx.width, ctx.ink, { smooth: 2 })}${ellipse(foot[0], foot[1], fw * scale, fh, dirs[`${s}_foot`], ctx.ink)}</g>`;
+    const off = sideOf(s, 'knee', p.pelvis) * b.hip * H * wide;
+    const hip = [p.pelvis[0] + off, p.pelvis[1]];
+    const knee = [p[`${s}_knee`][0] + off / 2, p[`${s}_knee`][1]];
+    return `<g data-limb="${s}_leg">${pen(ctx, `${s}_leg`, [hip, knee, p[`${s}_ankle`]], ctx.width, ctx.ink, { smooth: 3, taper: 'none' })}${ellipse(foot[0], foot[1], fw * scale, fh, dirs[`${s}_foot`], ctx.ink)}</g>`;
   };
-  const torso = pen(ctx, 'spine', [p.pelvis, p.spine_mid, p.neck_base, p.head_base], ctx.width, ctx.ink, { smooth: 2 });
-  const scarfGeom = scarfShape(manifest, fk, scarfAngles);
-  const tails = scarfGeom.tails.map((t, i) => `<path data-part="scarf_tail${i}" d="${markerFill(t.outline, { seed: `${ctx.seed}:scarf_tail${i}_fill`, shift: H * 0.0015 })}" fill="${ctx.accent}"/>`
-    + `<path data-part="scarf_tail${i}_edge" d="${pathData(t.outline, true)}" fill="none" stroke="${ctx.ink}" stroke-width="${num(ctx.lines.fine[0])}" stroke-linejoin="round"/>`).join('');
-  const scarf = `<g data-part="scarf">${pen(ctx, 'scarf_ring', scarfGeom.ring, ctx.lines.scarf, ctx.accent)}</g>`;
+  const tieGeom = tieShape(manifest, fk, tieAngle);
+  const tiePiece = (pts, key) => `<path data-part="${key}_fill" d="${markerFill(pts, { seed: `${ctx.seed}:${key}_fill`, shift: H * 0.0015 })}" fill="${ctx.tie}"/>`
+    + `<path data-part="${key}" d="${pathData(pts, true)}" fill="none" stroke="${ctx.ink}" stroke-width="${num(ctx.lines.tie[1])}" stroke-linejoin="round"/>`;
+  const tie = `<g data-part="tie">${tiePiece(tieGeom.blade, 'tie_blade')}${tiePiece(tieGeom.knot, 'tie_knot')}</g>`;
   const k = 1 + headStretch;
   const headFrame = `translate(${num(p.head_center[0])} ${num(p.head_center[1])}) rotate(${num(dirs.head + 90)}) scale(${facing} 1)`;
   const hat = hatShape(ctx, outfit);
   const hatSvg = hat && k !== 1 ? `<g transform="translate(0 ${num(-(k - 1) * R)})">${hat}</g>` : hat;
-  const hair = manifest.ahoge
-    ? `<g data-ahoge="${manifest.ahoge.by_expr[expr]}" transform="${headFrame}">${hatSvg}${pen(ctx, 'ahoge',
-      ahogePoints(manifest, { expr, ...(ahoge ?? {}), outfit }).map(([u, v]) => [u * R, (v - (k - 1)) * R]), ctx.width, ctx.ink, { smooth: 2, taper: 'end' })}</g>`
+  // Three strands as three subpaths of one path (小青新形象设计 §3.7).
+  const strands = manifest.ahoge
+    ? ahogePoints(manifest, { expr, ...(ahoge ?? {}), outfit }).map((pts, i) => inkStroke(pts.map(([u, v]) => [u * R, (v - (k - 1)) * R]),
+      { seed: `${seed}:ahoge${i}`, width: ctx.width, wobble: ctx.wobble, taper: 'none', smooth: 2 }).d).join('')
     : '';
-  const head = `<g data-joint="head" ${origin(p.head_base)}>${pen(ctx, 'head', squash(circlePoints(p.head_center[0], p.head_center[1], R, { seed: `${seed}:head-circle` }), p.head_center, dirs.head, k))}`
-    + `<g data-face="${expr}" transform="${headFrame}">${face(ctx, expr, view, blink, { mouthOpen, mouthWidth, gaze, outfit })}</g>${hair}</g>`;
+  const hair = manifest.ahoge
+    ? `<g data-ahoge="${manifest.ahoge.by_expr[expr]}" transform="${headFrame}">${hatSvg}<path data-part="ahoge" d="${strands}" fill="${ctx.ink}"/></g>`
+    : '';
+  // The paper head, the 呆毛, the ring and the face; a hat goes on top, with the 呆毛 out of its crown.
+  const ring = squash(circlePoints(p.head_center[0], p.head_center[1], R, { seed: `${seed}:head-circle`, overdraw: 0.15 }), p.head_center, dirs.head, k);
+  const head = `<g data-joint="head" ${origin(p.head_base)}><path data-part="head_fill" d="${pathData(ring, true)}" fill="${ctx.paper}"/>${hat ? '' : hair}`
+    + `${pen(ctx, 'head', ring, ctx.width, ctx.ink, { taper: 'none' })}<g data-face="${expr}" transform="${headFrame}">${face(ctx, expr, view, blink, { mouthOpen, mouthWidth, gaze })}</g>${hat ? hair : ''}</g>`;
   const symName = manifest.expressions[expr].symbol;
   const rawSym = symName && symName !== prop ? symbol(ctx, symName, p.head_center, facing) : '';
   const sym = rawSym && symbolOpacity < 0.999 ? `<g opacity="${num(Math.max(0, symbolOpacity))}">${rawSym}</g>` : rawSym;
@@ -482,10 +528,10 @@ export function drawHost(manifest, state) {
     ? `<g data-spark="1" opacity="${num(Math.min(1, spark))}"><path d="${pathData(Array.from({ length: 8 }, (_, i) => step(sparkAt, -90 + i * 45, (i % 2 ? 0.012 : 0.04) * H)), true)}" fill="${ctx.markers.yellow}" stroke="${ctx.ink}" stroke-width="${num(ctx.lines.fine[0])}"/></g>`
     : '';
   const apron = outfit === 'apron' ? apronShape(ctx, fk) : '';
-  // Far limbs behind the torso, near limbs in front; in the front view every limb is in front.
-  // Mirroring keeps the left limbs on the near side whichever way the host faces.
+  // Both legs go under the hem; the far arm is behind the body and the near arm in front, and in the front view both
+  // arms are in front. Mirroring keeps the left limbs on the near side whichever way the host faces.
   const body = view === 'front'
-    ? [tails, torso, leg('r'), leg('l'), apron, scarf, head, arm('r'), arm('l')]
-    : [arm('r'), leg('r'), tails, torso, leg('l'), apron, scarf, head, arm('l')];
+    ? [leg('r'), leg('l'), torso, tie, apron, head, arm('r'), arm('l')]
+    : [arm('r'), leg('r'), leg('l'), torso, tie, apron, head, arm('l')];
   return `<g data-host="${manifest.host}" data-gesture="${gesture}" data-expr="${expr}" data-view="${view}">${body.join('')}${sym}${sparkSvg}</g>`;
 }

@@ -25,7 +25,7 @@ export const LABELS = {
   wave: '挥手', jump: '跳起', cheer: '欢呼', tap: '拍一下', snap: '打响指', lean_in: '凑近看', startle: '吓一跳', double_take: '再看一眼', scratch_head: '挠头',
   explaining: '讲解', focused: '专注', happy: '开心', curious: '好奇', surprised: '惊讶', worried: '担心', frustrated: '着急', proud: '得意', amazed: '恍然大悟',
   pointer: '教鞭', magnifier: '放大镜', phone: '手机', doc: '文件', bulb: '灯泡', question: '问号牌',
-  glasses: '圆眼镜', hardhat: '安全帽', chef_hat: '厨师帽', apron: '围裙',
+  glasses: '圆眼镜（常戴）', hardhat: '安全帽', chef_hat: '厨师帽', apron: '围裙',
 };
 
 /** The 呆毛 shapes; kept apart from LABELS because question is also a prop. */
@@ -48,12 +48,12 @@ function headCrop(manifest, expr, x, y, size, seed) {
   return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="${cx - half} ${cy - half - 0.06 * manifest.height_px} ${2 * half} ${2 * half}">${drawHost(manifest, { gesture: 'idle', expr, x: 200, ground: 930, seed })}</svg>`;
 }
 
-/** host-ref.png: front view standing, four faces, and point, think, walk and cheer. No text. */
+/** host-ref.png: front view standing, four faces, and point, lean_in with the magnifier, walk and cheer. No text. */
 export function hostRefSvg(manifest) {
   const front = scaled(1.5, drawHost(manifest, { gesture: 'idle', expr: 'explaining', view: 'front', x: 180, ground: 580, seed: 'ref-front' }));
   const faces = ['happy', 'curious', 'surprised', 'worried'].map((expr, i) => headCrop(manifest, expr, 520 + i * 260, 30, 240, `ref-${expr}`)).join('');
-  const acts = [['point', 'explaining'], ['think', 'curious'], ['walk', 'happy'], ['cheer', 'proud']]
-    .map(([gesture, expr], i) => drawHost(manifest, { gesture, expr, x: 560 + i * 280, ground: 870, seed: `ref-${gesture}` })).join('');
+  const acts = [['point', 'explaining'], ['lean_in', 'curious', 'magnifier'], ['walk', 'happy'], ['cheer', 'proud']]
+    .map(([gesture, expr, prop], i) => drawHost(manifest, { gesture, expr, prop, x: 560 + i * 280, ground: 870, seed: `ref-${gesture}` })).join('');
   return svgDoc(1600, 900, front + faces + acts);
 }
 

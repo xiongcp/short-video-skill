@@ -1,7 +1,7 @@
 // Review helper for the host (超越路线图 §4 M0, §7). A development tool, not part of the skill.
 // npm run review-host writes out/review/:
 //   frame-1080.png, frame-540.png             host-left frames at 1080p and 540p
-//   silhouette-540.png                        six moods at 540p with the scarf and markers inked black (小青人设设计 §7)
+//   silhouette-540.png                        six moods at 540p with the tie and markers inked black (小青人设设计 §7)
 //   frame-1080-h264.png, frame-540-h264.png   same frames after a 60fps H.264 yuv420p BT.709 round trip (skipped if ffmpeg is absent)
 //   before-after-540.png                      side-by-side pose sheet when out/review/before/pose-sheet-540.png exists
 //   vs-<name>.png                             side-by-side comparison for every PNG placed in out/ref/
@@ -42,9 +42,9 @@ export function frameSvg(manifest, { scale = 1 } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 1920 1080"><rect width="1920" height="1080" fill="${PAPER}"/>${diagram}${host}${caption}</svg>`;
 }
 
-/** Six moods drawn at 1080p and shown at 540p, the scarf and every marker inked black: is it still 小青? */
+/** Six moods drawn at 1080p and shown at 540p, the tie and every marker inked black: is it still 小青? */
 export function silhouetteSvg(manifest) {
-  const dark = { ...manifest, ink: { ...manifest.ink, accent: INK, markers: { yellow: INK, red: INK, teal: INK } } };
+  const dark = { ...manifest, ink: { ...manifest.ink, accent: INK, tie: INK, markers: { yellow: INK, red: INK, teal: INK } } };
   const moods = [['idle', 'explaining'], ['lean_in', 'curious'], ['startle', 'surprised'], ['shrug', 'worried'], ['snap', 'amazed'], ['cheer', 'happy']];
   const body = moods.map(([gesture, expr], i) => drawHost(dark, { gesture, expr, x: 210 + i * 300, ground: 500, seed: `silhouette-${gesture}` })).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="270" viewBox="0 0 1920 540"><rect width="1920" height="540" fill="${PAPER}"/>${body}</svg>`;

@@ -64,10 +64,10 @@ test('h264RoundTrip produces a 1920x1080 PNG when ffmpeg is available', (t) => {
   }
 });
 
-test('silhouetteSvg shows six moods at 540p with the scarf and markers inked black', () => {
+test('silhouetteSvg shows six moods at 540p with the tie and markers inked black', () => {
   const svg = silhouetteSvg(manifest);
   assert.ok(svg.includes('width="960" height="270" viewBox="0 0 1920 540"'));
   assert.equal((svg.match(/data-host="xiaoqing"/g) ?? []).length, 6);
   assert.equal((svg.match(/data-part="ahoge"/g) ?? []).length, 6);
-  for (const color of [manifest.ink.accent, ...Object.values(manifest.ink.markers)]) assert.ok(!svg.includes(color), color);
+  for (const color of [manifest.ink.accent, manifest.ink.tie, ...Object.values(manifest.ink.markers)]) assert.ok(!svg.includes(color), color);
 });
