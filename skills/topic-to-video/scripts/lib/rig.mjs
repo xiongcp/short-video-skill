@@ -191,21 +191,23 @@ function pen(ctx, name, points, width = ctx.width, color = ctx.ink, opts = {}) {
   return `<path data-part="${name}" d="${inkStroke(points, { seed: `${ctx.seed}:${name}`, width, wobble: ctx.wobble, ...opts }).d}" fill="${color}"/>`;
 }
 
-// Face features in head units (R = 1), drawn for a host facing right around (0, 0).
-function face(base, expr, view, blink, { mouthOpen = 0, mouthWidth = 0.5, gaze = null, outfit = 'none' } = {}) {
+// Face features in head units (R = 1), drawn for a host facing right around (0, 0): eyes inside the round glasses,
+// ears, a hooked nose, brows and a mouth (小青新形象设计 §3.2–§3.6).
+function face(base, expr, view, blink, { mouthOpen = 0, mouthWidth = 0.5, gaze = null } = {}) {
   const ctx = { ...base, wobble: base.wobble * 0.2 }; // small features need a steadier hand
   const e = ctx.manifest.expressions[expr];
   const v = ctx.manifest.views[view];
+  const f = ctx.manifest.face;
   const R = ctx.R;
   const fs = ctx.manifest.figure.face_scale ?? 1;
-  const shift = (v.face_shift * ctx.H) / R;
   const line = ctx.lines.face;
-  const at = (u, w) => [(shift + u) * R, w * R];
+  const at = (u, w) => [u * R, w * R];
+  const draw = (name, pts, smooth = 0) => pen(ctx, name, pts.map(([u, w]) => at(u, w)), line, ctx.ink, { smooth });
   const [gx, gy] = gaze ? [gaze[0] * R, gaze[1] * R] : [0, 0];
   const parts = [];
   const eyes = v.eyes.map((u, i) => {
     const scale = e.eye_scale?.[i] ?? 1;
-    const [bx, by] = at(u, -0.02);
+    const [bx, by] = at(u, f.eye_y);
     const [cx, cy] = [bx + gx, by + gy];
     const k = scale * fs * R;
     if (blink >= 0.5) return pen(ctx, `eye${i}`, [[cx - 0.08 * k, cy], [cx + 0.08 * k, cy]], line);
@@ -221,32 +223,34 @@ function face(base, expr, view, blink, { mouthOpen = 0, mouthWidth = 0.5, gaze =
       default: throw new Error(`unknown eyes ${e.eyes}`);
     }
   });
-  const eyeCenter = at(v.eyes.reduce((s, u) => s + u, 0) / v.eyes.length, -0.02);
+  const eyeCenter = at(v.eyes.reduce((s, u) => s + u, 0) / v.eyes.length, f.eye_y);
   parts.push(`<g data-face-part="eyes" style="transform-origin:${num(eyeCenter[0])}px ${num(eyeCenter[1])}px">${eyes.join('')}</g>`);
-  if (outfit === 'glasses') {
-    const xs = v.eyes.map((u) => at(u, 0)[0]);
-    const rr = Math.min(ctx.manifest.outfits.glasses.rim * R, xs.length > 1 ? (xs[1] - xs[0]) / 2 - ctx.lines.fine[1] * 0.6 : Infinity);
-    const rims = xs.map((gx0, i) => pen(ctx, `glasses${i}`, circlePoints(gx0, -0.02 * R, rr, { seed: `${ctx.seed}:glasses${i}`, overdraw: 0.2, count: 32 }), ctx.lines.fine));
-    const bridge = xs.length > 1 ? pen(ctx, 'glasses_bridge', [[xs[0] + rr, -0.06 * R], [(xs[0] + xs[1]) / 2, -0.12 * R], [xs[1] - rr, -0.06 * R]], ctx.lines.fine) : '';
-    const arm = view === 'front' ? '' : pen(ctx, 'glasses_arm', [[xs[0] - rr, -0.05 * R], [-0.92 * R, -0.12 * R]], ctx.lines.fine);
-    parts.push(`<g data-outfit="glasses">${rims.join('')}${bridge}${arm}</g>`);
-  }
+  // The glasses are always on: a rim round each eye, a bridge between two rims and a temple back to each ear.
+  const [left, right] = [Math.min(...v.eyes) - f.rim, Math.max(...v.eyes) + f.rim];
+  const rims = v.eyes.map((u, i) => pen(ctx, `glasses${i}`, circlePoints(u * R, f.eye_y * R, f.rim * R, { seed: `${ctx.seed}:glasses${i}`, overdraw: 0.15, count: 32 }), line));
+  const bridge = v.eyes.length > 1 ? draw('glasses_bridge', [[v.eyes[0] + f.rim, 0.07], [(v.eyes[0] + v.eyes[1]) / 2, 0.02], [v.eyes[1] - f.rim, 0.07]], 1) : '';
+  const temples = v.temples.map(([u, w], i) => draw(`glasses_temple${i}`, [[u < 0 ? left : right, 0.08], [u, w]]));
+  parts.push(`<g data-part="glasses">${rims.join('')}${bridge}${temples.join('')}</g>`);
+  v.ears.forEach((pts, i) => parts.push(draw(`ear${i}`, pts, 2)));
+  parts.push(draw('nose', v.nose, 2));
   v.eyes.forEach((u, i) => {
     const inward = u < 0 ? 1 : -1;
     const raise = (e.brow.lift * ctx.H) / R + (i === 0 ? 1 : -0.5) * ((e.brow.asym ?? 0) * ctx.H) / R;
-    const [cx, cy] = at(u, -0.36 - raise);
+    const [cx, cy] = at(u, f.brow_y - raise);
     const t = inward * e.brow.angle * RAD;
     const end = (sign) => [cx + sign * 0.13 * fs * R * Math.cos(t), cy + sign * 0.13 * fs * R * Math.sin(t)];
-    parts.push(pen(ctx, `brow${i}`, [end(-1), [cx, cy - 0.025 * fs * R], end(1)], line));
+    parts.push(pen(ctx, `brow${i}`, [end(-1), [cx, cy - 0.025 * fs * R], end(1)], line, ctx.ink, { smooth: 1 }));
   });
-  const [mx, my] = at(v.eyes.length === 1 ? v.eyes[0] - 0.05 : 0, 0.42);
-  const m = (u, w) => [mx + u * fs * R, my + w * fs * R];
+  const [mx, my] = at(v.mouth.x, f.mouth_y);
+  const m = (u, w) => [mx + u * fs * v.mouth.width * R, my + w * fs * R];
+  // A short tick at each end of the smile; sign 1 is the left end.
+  const tick = ([x, y], sign) => pen(ctx, `mouth_tick${sign > 0 ? 0 : 1}`, [[x - sign * 0.06 * R, y - 0.05 * R], [x + sign * 0.02 * R, y + 0.03 * R]], line);
   const mouth = {
-    smile: () => pen(ctx, 'mouth', [m(-0.17, 0), m(0, 0.07), m(0.17, 0)], line),
+    smile: () => pen(ctx, 'mouth', [m(-0.2, 0), m(0, 0.14), m(0.2, 0)], line, ctx.ink, { smooth: 2 }) + tick(m(-0.2, 0), 1) + tick(m(0.2, 0), -1),
     line: () => pen(ctx, 'mouth', [m(-0.14, 0.02), m(0.14, 0.02)], line),
     grin: () => `<path d="M${num(m(-0.2, 0)[0])} ${num(my)}L${num(m(0.2, 0)[0])} ${num(my)}Q${num(m(0.2, 0.26)[0])} ${num(m(0, 0.26)[1])} ${num(mx)} ${num(m(0, 0.26)[1])}Q${num(m(-0.2, 0)[0])} ${num(m(0, 0.26)[1])} ${num(m(-0.2, 0)[0])} ${num(my)}Z" fill="${ctx.ink}"/>`,
-    o: () => ellipse(mx, my + 0.03 * fs * R, 0.055 * fs * R, 0.065 * fs * R, 0, ctx.ink),
-    gasp: () => ellipse(mx, my + 0.05 * fs * R, 0.1 * fs * R, 0.15 * fs * R, 0, ctx.ink),
+    o: () => ellipse(mx, my + 0.03 * fs * R, 0.055 * fs * v.mouth.width * R, 0.065 * fs * R, 0, ctx.ink),
+    gasp: () => ellipse(mx, my + 0.05 * fs * R, 0.1 * fs * v.mouth.width * R, 0.15 * fs * R, 0, ctx.ink),
     wave: () => pen(ctx, 'mouth', [m(-0.17, 0.02), m(-0.085, -0.02), m(0, 0.02), m(0.085, -0.02), m(0.17, 0.02)], line),
     teeth: () => [pen(ctx, 'mouth', [m(-0.17, -0.05), m(0.17, -0.05), m(0.17, 0.08), m(-0.17, 0.08), m(-0.17, -0.05)], line),
       pen(ctx, 'teeth', [m(-0.17, 0.015), m(0.17, 0.015)], line)].join(''),
@@ -498,8 +502,10 @@ export function drawHost(manifest, state) {
     ? `<g data-ahoge="${manifest.ahoge.by_expr[expr]}" transform="${headFrame}">${hatSvg}${pen(ctx, 'ahoge',
       ahogePoints(manifest, { expr, ...(ahoge ?? {}), outfit }).map(([u, v]) => [u * R, (v - (k - 1)) * R]), ctx.width, ctx.ink, { smooth: 2, taper: 'end' })}</g>`
     : '';
-  const head = `<g data-joint="head" ${origin(p.head_base)}>${pen(ctx, 'head', squash(circlePoints(p.head_center[0], p.head_center[1], R, { seed: `${seed}:head-circle` }), p.head_center, dirs.head, k))}`
-    + `<g data-face="${expr}" transform="${headFrame}">${face(ctx, expr, view, blink, { mouthOpen, mouthWidth, gaze, outfit })}</g>${hair}</g>`;
+  // The paper head, the 呆毛, the ring and the face; a hat goes on top, with the 呆毛 out of its crown.
+  const ring = squash(circlePoints(p.head_center[0], p.head_center[1], R, { seed: `${seed}:head-circle`, overdraw: 0.15 }), p.head_center, dirs.head, k);
+  const head = `<g data-joint="head" ${origin(p.head_base)}><path data-part="head_fill" d="${pathData(ring, true)}" fill="${ctx.paper}"/>${hat ? '' : hair}`
+    + `${pen(ctx, 'head', ring, ctx.width, ctx.ink, { taper: 'none' })}<g data-face="${expr}" transform="${headFrame}">${face(ctx, expr, view, blink, { mouthOpen, mouthWidth, gaze })}</g>${hat ? hair : ''}</g>`;
   const symName = manifest.expressions[expr].symbol;
   const rawSym = symName && symName !== prop ? symbol(ctx, symName, p.head_center, facing) : '';
   const sym = rawSym && symbolOpacity < 0.999 ? `<g opacity="${num(Math.max(0, symbolOpacity))}">${rawSym}</g>` : rawSym;

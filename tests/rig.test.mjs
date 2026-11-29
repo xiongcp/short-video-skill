@@ -263,7 +263,8 @@ test('face features scale by manifest.figure.face_scale (1.2x) without shifting 
   const grin = happyFace.match(/<path d="M(-?[\d.]+) (-?[\d.]+)L(-?[\d.]+)/);
   assert.ok(grin, 'happy grin path');
   const span = Math.abs(Number(grin[3]) - Number(grin[1]));
-  assert.ok(Math.abs(span - 0.4 * 1.2 * R) <= 0.05, `grin span ${span} vs ${0.4 * 1.2 * R}`);
+  const wide = 0.4 * 1.2 * manifest.views.three_quarter.mouth.width * R;
+  assert.ok(Math.abs(span - wide) <= 0.05, `grin span ${span} vs ${wide}`);
 });
 
 test('scarfShape gives long notched tails, mirrors cleanly when facing left, and spans at least 0.12 H at 540p', () => {

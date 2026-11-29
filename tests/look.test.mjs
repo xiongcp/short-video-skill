@@ -30,3 +30,30 @@ test('the body is two edge lines, a hem and a paper fill, drawn over both legs',
 test('rig_version is 4, so shots cached with the old look are drawn again', () => {
   assert.equal(manifest.rig_version, 4);
 });
+
+test('the glasses are always on: two rims and a bridge, one rim from the side, and a temple to each ear', () => {
+  for (const [view, rims, temples] of [['front', 2, 2], ['three_quarter', 2, 1], ['side', 1, 1]]) {
+    const svg = draw({ view });
+    assert.equal(count(svg, /data-part="glasses\d"/g), rims, `${view} rims`);
+    assert.equal(count(svg, /data-part="glasses_bridge"/g), rims - 1, `${view} bridge`);
+    assert.equal(count(svg, /data-part="glasses_temple\d"/g), temples, `${view} temples`);
+    assert.equal(draw({ view, outfit: 'glasses' }), svg, `${view}: the glasses outfit draws the same as none`);
+  }
+});
+
+test('two ears from the front, one in the other views, and a nose in every view', () => {
+  for (const [view, ears] of [['front', 2], ['three_quarter', 1], ['side', 1]]) {
+    const svg = draw({ view });
+    assert.equal(count(svg, /data-part="ear\d"/g), ears, view);
+    assert.equal(count(svg, /data-part="nose"/g), 1, view);
+  }
+});
+
+test('the head is a paper-filled ring, with the 呆毛 between the fill and the ring and the face on top', () => {
+  for (const style of ['paper', 'chalkboard']) {
+    const svg = draw({ style });
+    assert.match(svg, new RegExp(`data-part="head_fill" d="[^"]+" fill="${resolveStyle(style).palette.paper}"`), style);
+    const order = ['data-part="head_fill"', 'data-part="ahoge"', 'data-part="head"', '<g data-face='].map((key) => svg.indexOf(key));
+    assert.ok(order.every((at, i) => at >= 0 && (i === 0 || order[i - 1] < at)), `${style}: ${order}`);
+  }
+});
