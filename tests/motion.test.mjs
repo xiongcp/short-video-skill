@@ -7,7 +7,7 @@ import {
   evaluateHostAt,
   inferSentenceBeat,
   resolveStandX,
-  simulateScarfSpring,
+  simulateTieSpring,
   solveTwoBoneIK,
   tweenDuration,
   tweenPoseAngles,
@@ -63,12 +63,13 @@ test('procedural walk keeps the stance foot planted within 0.5 px and bobs pelvi
   assert.ok(Math.abs(f2.stanceFootY - ground) <= 0.5);
 });
 
-test('scarf spring uses fixed 1/240s step so output is identical regardless of frame rate', () => {
-  const vel = (t) => (t < 0.5 ? 250 : 0);
-  const a = simulateScarfSpring(manifest, vel, 0.5);
-  const b = simulateScarfSpring(manifest, vel, 0.5);
-  assert.deepEqual(a, b);
-  assert.notDeepEqual(a, manifest.scarf.tails.map((t) => t.angle));
+test('tie spring uses a fixed 1/240 s step, hangs at 0 standing still and swings back whichever way the host walks', () => {
+  const right = (t) => (t < 0.5 ? 250 : 0);
+  const left = (t) => (t < 0.5 ? -250 : 0);
+  assert.equal(simulateTieSpring(manifest, right, 0.5), simulateTieSpring(manifest, right, 0.5));
+  assert.equal(simulateTieSpring(manifest, () => 0, 2), 0);
+  assert.ok(simulateTieSpring(manifest, right, 0.5) > 5, 'walking swings the tie back');
+  assert.equal(simulateTieSpring(manifest, left, 0.5), simulateTieSpring(manifest, right, 0.5), 'walking left swings it back too');
 });
 
 test('resolveStandX places host 60 px outside target element or at preset spots clamped to [120, 1800]', () => {

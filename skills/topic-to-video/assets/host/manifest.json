@@ -4,7 +4,7 @@
   "rig_version": 4,
   "height_px": 400,
   "ref": {"file": "host-ref.png", "width": 1600, "height": 900, "sha256": "7ad5d33304d83a998c2b524f6a271f01ead783b9d481002d6a04bff28f10af4e"},
-  "ink": {"width": [0.016, 0.016], "lines": {"face": [0.012, 0.012], "symbol": [0.009, 0.013], "prop": [0.012, 0.016], "fine": [0.0075, 0.01], "scarf": [0.022, 0.03]}, "wobble": 0.0024, "body": {"light": "#1f1f1f", "dark": "#f2f2f2"}, "accent": "#20a5a3", "markers": {"yellow": "#f6c945", "red": "#e05a47", "teal": "#7fd1cf"}},
+  "ink": {"width": [0.016, 0.016], "lines": {"face": [0.012, 0.012], "symbol": [0.009, 0.013], "prop": [0.012, 0.016], "fine": [0.0075, 0.01], "tie": [0.012, 0.012]}, "wobble": 0.0024, "body": {"light": "#1f1f1f", "dark": "#f2f2f2"}, "accent": "#20a5a3", "tie": "#e8533a", "markers": {"yellow": "#f6c945", "red": "#e05a47", "teal": "#7fd1cf"}},
   "joints": {
     "pelvis": {"parent": null, "length": 0, "range": [-20, 20]},
     "waist": {"parent": "pelvis", "length": 0.135, "range": [-30, 45]},
@@ -73,7 +73,7 @@
     "bulb": {"hand": "other", "grip": [0.01, 0], "arm": {"shoulder": 100, "elbow": 80, "wrist": 0}},
     "question": {"hand": "other", "grip": [0, 0], "arm": {"shoulder": 120, "elbow": 30, "wrist": 0}}
   },
-  "scarf": {"ring": [[-0.055, -0.022], [-0.036, -0.005], [0, 0.004], [0.036, -0.005], [0.055, -0.022]], "knot": 1, "tails": [{"angle": 18, "length": 0.13}, {"angle": 32, "length": 0.105}], "notch": 0.02, "stiffness": 120, "damping": 14},
+  "tie": {"knot": [[-0.017, -0.036], [0.017, -0.036], [0.011, -0.002], [-0.011, -0.002]], "blade": [[-0.009, -0.004], [0.009, -0.004], [0.023, 0.16], [0, 0.198], [-0.023, 0.16]], "shift": 0.012, "gain": 0.08, "stiffness": 120, "damping": 14},
   "lipsync": {"open_max": 0.16, "width": [0.12, 0.22]},
   "ahoge": {
     "count": 8,

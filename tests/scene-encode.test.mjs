@@ -244,7 +244,7 @@ test('stage shot renders style background, scene layer, props, host in exact lay
   assert.ok(idxBg >= 0 && idxScene > idxBg && idxProp > idxScene && idxCustom > idxScene && idxHost > idxProp,
     `layer order bg(${idxBg}) -> scene(${idxScene}) -> prop(${idxProp}) -> host(${idxHost})`);
   assert.ok(svg.includes('#f2f2f2'), 'chalkboard draws host in #f2f2f2');
-  assert.ok(svg.includes('#20a5a3'), 'chalkboard keeps teal scarf #20a5a3');
+  assert.ok(svg.includes('#e8533a'), 'chalkboard keeps the red tie #e8533a');
   assert.ok(frame.textItems.some((ti) => ti.text === '厨房里的冰箱'), 'stage heading textItem present');
   assert.ok(frame.textItems.some((ti) => ti.text === '缓存'), 'stage object label textItem present');
   assert.ok(frame.textItems.some((ti) => ti.key.startsWith('sub-') && ti.color === '#f3f1e8'), 'subtitle uses chalkboard ink color');

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { clampAngles, drawHost, forwardKinematics, JOINTS, poseAngles, propTransform, resolvePose, scarfShape, VIEWS } from '../skills/topic-to-video/scripts/lib/rig.mjs';
+import { clampAngles, drawHost, forwardKinematics, JOINTS, poseAngles, propTransform, resolvePose, tieShape, VIEWS } from '../skills/topic-to-video/scripts/lib/rig.mjs';
 
 const manifest = JSON.parse(readFileSync(join(import.meta.dirname, '../skills/topic-to-video/assets/host/manifest.json'), 'utf8'));
 const H = manifest.height_px;
@@ -181,10 +181,10 @@ test('the prop none means an empty hand', () => {
   assert.ok(!draw({ prop: 'none' }).includes('data-prop'));
 });
 
-test('dark theme draws the body in light ink and keeps the teal scarf', () => {
+test('dark theme draws the body in light ink and keeps the red tie', () => {
   const svg = draw({ theme: 'dark' });
   assert.ok(svg.includes(manifest.ink.body.dark) && !svg.includes(manifest.ink.body.light));
-  assert.ok(svg.includes(manifest.ink.accent));
+  assert.ok(svg.includes(`fill="${manifest.ink.tie}"`));
 });
 
 test('elbows, the head and the eyes carry their pivot so the site can animate them with CSS', () => {
@@ -267,52 +267,42 @@ test('face features scale by manifest.figure.face_scale (1.2x) without shifting 
   assert.ok(Math.abs(span - wide) <= 0.05, `grin span ${span} vs ${wide}`);
 });
 
-test('scarfShape gives long notched tails, mirrors cleanly when facing left, and spans at least 0.12 H at 540p', () => {
+test('tieShape lays the knot and blade down the spine, shifts them in 3/4 and side views, mirrors and swings the blade back', () => {
   const opts = { view: 'three_quarter', x: 500, ground: 930 };
   const rightFk = forwardKinematics(manifest, manifest.poses.idle.angles, opts);
   const leftFk = forwardKinematics(manifest, manifest.poses.idle.angles, { ...opts, facing: -1 });
-  const right = scarfShape(manifest, rightFk);
-  const left = scarfShape(manifest, leftFk);
-
-  const knot = right.ring[manifest.scarf.knot];
-  assert.equal(right.tails.length, manifest.scarf.tails.length);
-  for (const tail of right.tails) {
-    assert.ok(dist(tail.tip, knot) >= 0.1 * H, `tail tip dist ${dist(tail.tip, knot)} < ${0.1 * H}`);
-    assert.ok(tail.outline.length >= 6);
-  }
-
-  right.ring.forEach(([x, y], i) => {
-    assert.ok(Math.abs(left.ring[i][0] - (1000 - x)) < 1e-9 && Math.abs(left.ring[i][1] - y) < 1e-9, `ring ${i}`);
-  });
-  right.tails.forEach((tail, ti) => {
-    assert.ok(Math.abs(left.tails[ti].tip[0] - (1000 - tail.tip[0])) < 1e-9 && Math.abs(left.tails[ti].tip[1] - tail.tip[1]) < 1e-9, `tip ${ti}`);
-    tail.outline.forEach(([x, y], pi) => {
-      assert.ok(Math.abs(left.tails[ti].outline[pi][0] - (1000 - x)) < 1e-9 && Math.abs(left.tails[ti].outline[pi][1] - y) < 1e-9, `tail ${ti} pt ${pi}`);
+  const right = tieShape(manifest, rightFk);
+  const left = tieShape(manifest, leftFk);
+  assert.deepEqual([right.knot.length, right.blade.length], [4, 5]);
+  for (const key of ['knot', 'blade']) {
+    right[key].forEach(([x, y], i) => {
+      assert.ok(Math.abs(left[key][i][0] - (1000 - x)) < 1e-9 && Math.abs(left[key][i][1] - y) < 1e-9, `${key} ${i}`);
     });
-  });
-
-  const small = { ...manifest, height_px: 200 };
-  for (const view of VIEWS) {
-    const fk = forwardKinematics(small, small.poses.idle.angles, { view, x: 200, ground: 465 });
-    const shape = scarfShape(small, fk);
-    const xs = [...shape.ring, ...shape.tails.flatMap((t) => t.outline)].map(([x]) => x);
-    const span = Math.max(...xs) - Math.min(...xs);
-    assert.ok(span >= 0.12 * small.height_px, `${view} scarf span ${span} < ${0.12 * small.height_px}`);
   }
+  // The blade's tip hangs 0.198 H down the spine, shifted 0.012 H toward the facing side except in the front view.
+  const tipDist = (fk, shape) => dist(shape.blade[3], fk.points.neck_base);
+  assert.ok(Math.abs(tipDist(rightFk, right) - Math.hypot(manifest.tie.shift, manifest.tie.blade[3][1]) * H) < 1e-9);
+  const frontFk = forwardKinematics(manifest, manifest.poses.idle.angles, { ...opts, view: 'front' });
+  assert.ok(Math.abs(tipDist(frontFk, tieShape(manifest, frontFk)) - manifest.tie.blade[3][1] * H) < 1e-9);
+  assert.ok(right.blade[3][0] > rightFk.points.neck_base[0], 'facing right, the tie sits right of the spine');
 
+  // A positive swing moves the tip toward the host's back and keeps the top of the blade and the knot in place.
+  const swung = tieShape(manifest, rightFk, 20);
+  assert.ok(swung.blade[3][0] < right.blade[3][0] - 0.05 * H, 'facing right, the back is to the left');
+  assert.ok(dist(mid(swung.blade[0], swung.blade[1]), mid(right.blade[0], right.blade[1])) < 1e-9, 'the blade swings about its top');
+  assert.deepEqual(swung.knot, right.knot);
+
+  // The drawn outlines keep every vertex and use round joins.
   const idleSvg = draw({ gesture: 'idle', x: 500, ground: 930 });
-  right.tails.forEach((tail, i) => {
-    const edge = idleSvg.match(new RegExp(`<path data-part="scarf_tail${i}_edge"([^>]+)/>`));
-    assert.ok(edge, `scarf_tail${i}_edge`);
+  for (const key of ['knot', 'blade']) {
+    const edge = idleSvg.match(new RegExp(`<path data-part="tie_${key}"([^>]+)/>`));
+    assert.ok(edge, `tie_${key}`);
     assert.match(edge[1], /fill="none"/);
     assert.match(edge[1], /stroke-linejoin="round"/);
-    const d = edge[1].match(/d="([^"]+)"/)?.[1] ?? '';
-    const pts = [...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
-    assert.equal(pts.length, tail.outline.length, `tail ${i} preserves all outline vertices including V-notch`);
-    tail.outline.forEach((pt, pi) => {
-      assert.ok(dist(pts[pi], pt) <= 0.02, `tail ${i} vertex ${pi} drift`);
-    });
-  });
+    const pts = [...edge[1].match(/d="([^"]+)"/)[1].matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    assert.equal(pts.length, right[key].length, `tie_${key} keeps every vertex`);
+    right[key].forEach((pt, i) => assert.ok(dist(pts[i], pt) <= 0.01, `tie_${key} vertex ${i}`));
+  }
 });
 
 test('poses choose fist, open or point hands, respect dark theme, and mirror thumbs when facing left', () => {

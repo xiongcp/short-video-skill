@@ -60,7 +60,7 @@ test('host folder holds the rig data, the reference image and the rights record,
 
 test('every line width in manifest.ink stays at or above 0.0075 H (1.5 px at 540p)', () => {
   assert.ok(manifest.ink.lines, 'manifest.ink.lines is defined');
-  for (const name of ['face', 'symbol', 'prop', 'fine', 'scarf']) {
+  for (const name of ['face', 'symbol', 'prop', 'fine', 'tie']) {
     assert.ok(Array.isArray(manifest.ink.lines[name]) && manifest.ink.lines[name].length === 2, name);
   }
   for (const [name, [thin, thick]] of [['width', manifest.ink.width], ...Object.entries(manifest.ink.lines)]) {

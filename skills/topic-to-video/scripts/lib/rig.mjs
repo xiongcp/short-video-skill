@@ -132,32 +132,23 @@ export function propTransform(manifest, fk, prop) {
   return { x, y, angle: fk.dirs[`${side}_hand`], grip: [gx, gy], side };
 }
 
-/** Collar polyline and notched ribbon outlines for the teal scarf, mirrored with `fk.facing`. */
-export function scarfShape(manifest, fk, tailAngles = null) {
+/** The red tie's knot and blade outlines in px, laid down the spine from the neck and mirrored with `fk.facing`.
+ *  The blade swings `angle` degrees about the middle of its top edge; a positive angle swings it toward the host's back
+ *  (小青新形象设计 §4.3). */
+export function tieShape(manifest, fk, angle = 0) {
   const { points: p, H, view, facing } = fk;
-  const wide = manifest.views[view].body_width;
-  const ring = manifest.scarf.ring.map(([u, w]) => [p.neck_base[0] + facing * u * wide * H, p.neck_base[1] + w * H]);
-  const knot = ring[manifest.scarf.knot];
-  const notch = (manifest.scarf.notch ?? 0.02) * H;
-  const tails = manifest.scarf.tails.map((t, i) => {
-    const a = tailAngles?.[i] ?? t.angle;
-    const deg1 = 90 + facing * a;
-    const deg2 = 90 + facing * a * 1.4;
-    const midDeg = (deg1 + deg2) / 2;
-    const bend = step(knot, deg1, (t.length * H) / 2);
-    const tip = step(bend, deg2, (t.length * H) / 2);
-    const outline = [
-      step(knot, deg1 - facing * 90, 0.015 * H),
-      step(bend, midDeg - facing * 90, 0.013 * H),
-      step(tip, deg2 - facing * 90, 0.011 * H),
-      step(tip, deg2 + 180, notch),
-      step(tip, deg2 + facing * 90, 0.011 * H),
-      step(bend, midDeg + facing * 90, 0.013 * H),
-      step(knot, deg1 + facing * 90, 0.015 * H),
-    ];
-    return { outline, tip };
-  });
-  return { ring, tails };
+  const t = manifest.tie;
+  const len = Math.hypot(p.spine_mid[0] - p.neck_base[0], p.spine_mid[1] - p.neck_base[1]);
+  const down = [(p.spine_mid[0] - p.neck_base[0]) / len, (p.spine_mid[1] - p.neck_base[1]) / len];
+  const shift = view === 'front' ? 0 : t.shift;
+  // u runs toward the side the host faces and w down the spine, both in H.
+  const at = ([u, w]) => [p.neck_base[0] + (down[1] * facing * (u + shift) + down[0] * w) * H, p.neck_base[1] + (-down[0] * facing * (u + shift) + down[1] * w) * H];
+  const [pu, pw] = mid(t.blade[0], t.blade[1]);
+  const [c, s] = [Math.cos(angle * RAD), Math.sin(angle * RAD)];
+  return {
+    knot: t.knot.map(at),
+    blade: t.blade.map(([u, w]) => at([pu + (u - pu) * c - (w - pw) * s, pw + (u - pu) * s + (w - pw) * c])),
+  };
 }
 
 /**
@@ -403,7 +394,7 @@ function heldProp(ctx, fk, prop) {
 export function drawHost(manifest, state) {
   const {
     gesture, expr, facing = 1, x = 0, ground = 0, blink = 0, theme = 'light', style = undefined, seed = 'host',
-    angles = null, lift = null, seatY = null, mouthOpen = 0, mouthWidth = 0.5, gaze = null, scarfAngles = null, hands = null, symbolOpacity = 1,
+    angles = null, lift = null, seatY = null, mouthOpen = 0, mouthWidth = 0.5, gaze = null, tieAngle = 0, hands = null, symbolOpacity = 1,
     outfit = 'none', ahoge = null, headStretch = 0, spark = 0,
   } = state;
   const prop = state.prop === 'none' ? undefined : state.prop; // the prop cue's none puts the prop down
@@ -424,10 +415,10 @@ export function drawHost(manifest, state) {
   if (typeof view !== 'string' || !manifest.views || !Object.hasOwn(manifest.views, view)) throw new Error(`unknown view ${view}`);
   const fk = forwardKinematics(manifest, angles ?? poseAngles(manifest, gesture, prop, view), { view, facing, x, ground, lift: lift ?? pose.lift ?? 0, seatY });
   const { points: p, dirs, H, R } = fk;
-  const defaultLines = { face: [0.008, 0.011], symbol: [0.009, 0.013], prop: [0.012, 0.016], fine: [0.0075, 0.01], scarf: manifest.ink.width };
+  const defaultLines = { face: [0.008, 0.011], symbol: [0.009, 0.013], prop: [0.012, 0.016], fine: [0.0075, 0.01], tie: [0.012, 0.012] };
   const rawLines = { ...defaultLines, ...(manifest.ink.lines ?? {}) };
   const ctx = {
-    manifest, seed, H, R, ink: bodyInk, paper: resolvedStyle.palette.paper, accent: manifest.ink.accent, markers: manifest.ink.markers,
+    manifest, seed, H, R, ink: bodyInk, paper: resolvedStyle.palette.paper, accent: manifest.ink.accent, tie: manifest.ink.tie, markers: manifest.ink.markers,
     width: manifest.ink.width.map((w) => w * H),
     lines: Object.fromEntries(Object.entries(rawLines).map(([k, w]) => [k, w.map((v) => v * H)])),
     wobble: manifest.ink.wobble * H,
@@ -493,10 +484,10 @@ export function drawHost(manifest, state) {
     const knee = [p[`${s}_knee`][0] + off / 2, p[`${s}_knee`][1]];
     return `<g data-limb="${s}_leg">${pen(ctx, `${s}_leg`, [hip, knee, p[`${s}_ankle`]], ctx.width, ctx.ink, { smooth: 3, taper: 'none' })}${ellipse(foot[0], foot[1], fw * scale, fh, dirs[`${s}_foot`], ctx.ink)}</g>`;
   };
-  const scarfGeom = scarfShape(manifest, fk, scarfAngles);
-  const tails = scarfGeom.tails.map((t, i) => `<path data-part="scarf_tail${i}" d="${markerFill(t.outline, { seed: `${ctx.seed}:scarf_tail${i}_fill`, shift: H * 0.0015 })}" fill="${ctx.accent}"/>`
-    + `<path data-part="scarf_tail${i}_edge" d="${pathData(t.outline, true)}" fill="none" stroke="${ctx.ink}" stroke-width="${num(ctx.lines.fine[0])}" stroke-linejoin="round"/>`).join('');
-  const scarf = `<g data-part="scarf">${pen(ctx, 'scarf_ring', scarfGeom.ring, ctx.lines.scarf, ctx.accent)}</g>`;
+  const tieGeom = tieShape(manifest, fk, tieAngle);
+  const tiePiece = (pts, key) => `<path data-part="${key}_fill" d="${markerFill(pts, { seed: `${ctx.seed}:${key}_fill`, shift: H * 0.0015 })}" fill="${ctx.tie}"/>`
+    + `<path data-part="${key}" d="${pathData(pts, true)}" fill="none" stroke="${ctx.ink}" stroke-width="${num(ctx.lines.tie[1])}" stroke-linejoin="round"/>`;
+  const tie = `<g data-part="tie">${tiePiece(tieGeom.blade, 'tie_blade')}${tiePiece(tieGeom.knot, 'tie_knot')}</g>`;
   const k = 1 + headStretch;
   const headFrame = `translate(${num(p.head_center[0])} ${num(p.head_center[1])}) rotate(${num(dirs.head + 90)}) scale(${facing} 1)`;
   const hat = hatShape(ctx, outfit);
@@ -525,7 +516,7 @@ export function drawHost(manifest, state) {
   // Both legs go under the hem; the far arm is behind the body and the near arm in front, and in the front view both
   // arms are in front. Mirroring keeps the left limbs on the near side whichever way the host faces.
   const body = view === 'front'
-    ? [leg('r'), leg('l'), tails, torso, apron, scarf, head, arm('r'), arm('l')]
-    : [arm('r'), leg('r'), leg('l'), tails, torso, apron, scarf, head, arm('l')];
+    ? [leg('r'), leg('l'), torso, tie, apron, head, arm('r'), arm('l')]
+    : [arm('r'), leg('r'), leg('l'), torso, tie, apron, head, arm('l')];
   return `<g data-host="${manifest.host}" data-gesture="${gesture}" data-expr="${expr}" data-view="${view}">${body.join('')}${sym}${sparkSvg}</g>`;
 }

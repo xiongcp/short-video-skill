@@ -82,3 +82,24 @@ test('the layout keeps clear of the highest point of the three strands', () => {
   assert.ok(top < -1.6, `the question strand is the highest: ${top}`);
   assert.ok(Math.abs(s.bodyBbox.y - (fk.points.head_center[1] + top * fk.R)) < 1e-9, `bodyBbox.y ${s.bodyBbox.y}`);
 });
+
+test('the tie is red #e8533a in paper, chalkboard and blueprint', () => {
+  assert.equal(manifest.ink.tie, '#e8533a');
+  for (const style of ['paper', 'chalkboard', 'blueprint']) {
+    const svg = draw({ style });
+    for (const piece of ['tie_knot', 'tie_blade']) assert.match(svg, new RegExp(`data-part="${piece}_fill" d="[^"]+" fill="#e8533a"`), `${style} ${piece}`);
+  }
+});
+
+test('the tie hangs straight standing still, swings on a walk and settles within 1 degree a second after stopping', () => {
+  assert.equal(evaluateHostAt(manifest, plan([]), 1).tieAngle, 0);
+  // A walk that ends after 3 s, so a cap on the simulated time would leave the tie swung.
+  const el = [{ index: 0, label: '目标', bbox: { x: 1258, y: 64, w: 566, h: 368 } }];
+  const walk = plan([{ sentence: 0, do: 'move', target: 0, timeMs: 1000 }], { elements: el });
+  const xs = [];
+  for (let t = 0; t <= 8; t += 0.05) xs.push([t, evaluateHostAt(manifest, walk, t).x]);
+  const end = xs.find(([t, x]) => t > 1.2 && x === xs.at(-1)[1])[0];
+  assert.ok(end > 3, `the walk ends at ${end} s`);
+  assert.ok(Math.abs(evaluateHostAt(manifest, walk, (1 + end) / 2).tieAngle) > 1, 'walking swings the tie');
+  assert.ok(Math.abs(evaluateHostAt(manifest, walk, end + 1).tieAngle) <= 1, 'a second after stopping it hangs straight');
+});
