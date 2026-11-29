@@ -35,14 +35,14 @@
 
 ## 主持人
 
-主持人是火柴人"小青"：手绘墨线，系一条青色围巾，头顶一根呆毛随表情变形，在 `host-left` 和 `stage` 出场。性格是好奇的伙伴：爱凑近看，想通了打响指。
+主持人是火柴人"小青"：戴圆眼镜、系红领带，头顶三根呆毛随表情变形，在 `host-left` 和 `stage` 出场。性格是好奇的伙伴：爱凑近看，想通了打响指。
 
 - **表情**（`expr`）：`explaining` 平稳讲解，`focused` 讲难点，`happy` 结论或轻松处，`curious` 提问（问号），`surprised` 意外（惊叹线），`worried` 踩坑（汗滴），`frustrated` 着急（抖动线），`proud` 得意（闪光），`amazed` 恍然大悟（星星眼、闪光）。
 - **动作**（`gesture`）：保持型做到下一个动作：`idle` 站着，`point` 指向焦点元素，`present` 摊手介绍，`emphasize` 握拳下压，`think` 托腮，`shrug` 耸肩，`sit` 坐下，`lean_in` 凑近看。一次性做完回原位：`wave` 挥手，`jump` 原地跳，`cheer` 欢呼，`tap` 拍元素，`snap` 打响指，`startle` 吓一跳，`double_take` 再看一眼，`scratch_head` 挠头。未写动作时按句意自动挑。`point_right` 同 `point`。
 - **道具**（`prop` cue）：`pointer` 教鞭，`magnifier` 放大镜，`phone` 手机，`doc` 文件，`bulb` 灯泡，`question` 问号牌；`none` 放下。同一时间只拿一件。
 - **走位**（`move` cue）：走到元素旁，或 `left`、`center`、`right`。走到后面朝元素，要指再写 `point`。
 - **焦点元素**：本镜最近一次 `reveal`、`highlight` 或 `move` 指定的元素，没有时为图解区中心。
-- **服装**（`settings.outfit`）：`glasses`、`hardhat`、`chef_hat`、`apron`，全片一套；用户要求时才写，缺省不穿（场景推荐见 [world.md](world.md)）。
+- **服装**（`settings.outfit`）：`hardhat`、`chef_hat`、`apron`，全片一套，用户要求时才写（场景推荐见 [world.md](world.md)）；`glasses` 已常戴，不用写。
 - **接戏**：每个出镜镜头从上一个出镜镜头结束时的站位、动作和道具接着演；道具不用了要放下。
 
 按句意选：

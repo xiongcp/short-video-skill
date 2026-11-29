@@ -22,7 +22,7 @@
 
 ## 2. 五套风格包（`style`）
 
-同一种手绘墨线；深色纸面小青自动改浅色墨线，青色围巾和呆毛始终不变。
+同一种手绘墨线；深色纸面小青自动改浅色墨线，红领带、圆眼镜和三根呆毛始终不变（眼镜常戴，不用设 `glasses`）。
 
 | `style` | 纸面 | 墨线 | 强调色 | 适合主题 |
 | --- | --- | --- | --- | --- |
@@ -41,11 +41,11 @@
 | `scene` | 背景画面 | 推荐服装（`settings.outfit`） | 推荐配音（`voice.preset`） |
 | --- | --- | --- | --- |
 | `blank` | 只有地面线 | 不穿（`none`） | `female-warm` / `male-sunny` |
-| `podium` | 讲台、幕布、聚光灯 | `glasses`（或 `none`） | `male-pro` / `female-warm` |
+| `podium` | 讲台、幕布、聚光灯 | 不穿（`none`） | `male-pro` / `female-warm` |
 | `kitchen` | 墙砖、吊柜、台面、窗户 | `apron` 或 `chef_hat` | `female-lively` / `female-warm` |
 | `street` | 店面雨棚、路灯、咖啡馆 | 不穿（`none`） | `female-warm` / `male-sunny` |
-| `lab` | 实验架、烧瓶、操作台、吊灯 | `glasses` | `male-sunny` / `female-warm` |
-| `office` | 书架、办公桌、百叶窗、挂钟 | `glasses` | `male-pro` / `female-warm` |
+| `lab` | 实验架、烧瓶、操作台、吊灯 | 不穿（`none`） | `male-sunny` / `female-warm` |
+| `office` | 书架、办公桌、百叶窗、挂钟 | 不穿（`none`） | `male-pro` / `female-warm` |
 | `outdoor` | 远山、太阳、云朵、树木围栏 | 不穿（`none`） | `male-passion` / `child-cute` |
 | `workshop` | 工具墙、扳手锤子、工作台 | `hardhat` | `male-sunny` / `male-passion` |
 

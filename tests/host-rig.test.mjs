@@ -41,8 +41,8 @@ test('profile and schema list the same outfits, starting with none', () => {
 
 test('profile names the host and locks its look for external models', () => {
   assert.deepEqual([profile.id, profile.name, manifest.host, manifest.name], ['xiaoqing', '小青', 'xiaoqing', '小青']);
-  assert.match(profile.prompt_lock.zh, /火柴人.*青色围巾/);
-  assert.match(profile.prompt_lock.en, /stick-figure.*teal scarf/);
+  assert.match(profile.prompt_lock.zh, /火柴人.*圆眼镜.*红领带/);
+  assert.match(profile.prompt_lock.en, /stick-figure.*round glasses.*red tie/);
   assert.ok(profile.style_lock.some((s) => s.includes('呆毛')) && !profile.style_lock.some((s) => s.includes('没有头发')));
   assert.match(profile.prompt_lock.zh, /呆毛/);
   assert.match(profile.prompt_lock.en, /cowlick/);

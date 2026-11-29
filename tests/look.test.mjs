@@ -129,3 +129,31 @@ test('the magnifier has a clear lens with two glints at its upper left whichever
 test('the apron is 0.032 H wide at the top and 0.07 H at the bottom, inside the new body', () => {
   assert.deepEqual(manifest.outfits.apron.width, [0.032, 0.07]);
 });
+
+test('profile, both READMEs, the site intro, the three references and the example pack describe the new look', () => {
+  const read = (file) => readFileSync(join(import.meta.dirname, '..', file), 'utf8');
+  const profile = JSON.parse(read('skills/topic-to-video/assets/host/profile.json'));
+  for (const [name, zh] of [['style_lock', profile.style_lock.join('；')], ['prompt_lock.zh', profile.prompt_lock.zh]]) {
+    for (const word of ['马克笔线', '圆眼镜', '耳朵', '鼻子', '宽笑嘴', '三根呆毛', '红领带']) assert.ok(zh.includes(word), `${name}: ${word}`);
+    for (const word of ['围巾', '没有耳朵', '空心圆头', '粗细变化']) assert.ok(!zh.includes(word), `${name}: ${word}`);
+  }
+  const en = profile.prompt_lock.en;
+  for (const word of ['round glasses', 'ears', 'a small hooked nose', 'a wide smile', 'three cowlick strands', 'a red tie']) assert.ok(en.includes(word), word);
+  for (const word of ['scarf', 'no ears', 'pressure variation', 'hollow']) assert.ok(!en.includes(word), word);
+  const ref = (name) => read(`skills/topic-to-video/references/${name}`);
+  const docs = {
+    'README.md': read('README.md'),
+    'site intro': read('site/index.html').match(/<p class="lead">原创手绘火柴人[^<]*<\/p>/)?.[0] ?? '',
+    'storyboard.md': ref('storyboard.md'),
+    'world.md': ref('world.md'),
+    'prompt-pack.md': ref('prompt-pack.md'),
+    '提示词包.md': read('examples/cache-speed/提示词包.md'),
+  };
+  for (const [name, text] of Object.entries(docs)) {
+    for (const word of ['圆眼镜', '红领带', '三根呆毛']) assert.ok(text.includes(word), `${name}: ${word}`);
+    assert.ok(!text.includes('围巾'), `${name} still names the scarf`);
+  }
+  const readmeEn = read('README.en.md');
+  for (const word of ['round glasses', 'a red tie', 'three cowlick strands']) assert.ok(readmeEn.includes(word), word);
+  assert.ok(!readmeEn.includes('scarf'));
+});
