@@ -13,6 +13,9 @@ import { buildTimeline } from './timebase.mjs';
 const PROBE_W = 160;
 const PROBE_H = 90;
 const JUMP_MAD_THRESHOLD = 12;
+const REVIEW_AFTER_CUE_SEC = 1.2;
+const REVIEW_BEFORE_END_SEC = 0.3;
+const REVIEW_NO_CUE_SHARE = 0.7;
 
 /** Computes frame-to-frame mean absolute luminance differences to detect unplanned jumps and freezes. */
 export function analyzeFrameDiffs(frames, { cutFrames = new Set([0]), motionFrames = new Set(), jumpThreshold = JUMP_MAD_THRESHOLD } = {}) {
@@ -64,6 +67,26 @@ export function checkAnchorSync(cueEntries, fps = 60) {
     }
   }
   return issues;
+}
+
+/**
+ * One review frame per shot (生图背景与看图自查设计 §6.1): 1.2 s after the last cue starts, no later than 0.3 s before
+ * the shot ends; 70% into a shot without cues or too short for that rule. The automatic walk back at the start of a
+ * host-left shot (`auto_return`) is not a storyboard cue. Shots follow each other; `frame` counts from the first shot.
+ */
+export function reviewFrameTimes(plans, fps) {
+  let start = 0;
+  return plans.map((p) => {
+    const durSec = p.frameCount / fps;
+    const cueSecs = (p.cues ?? []).filter((c) => c.source !== 'auto_return').map((c) => (c.timeMs ?? 0) / 1000);
+    const latest = durSec - REVIEW_BEFORE_END_SEC;
+    const local = cueSecs.length && latest > 0
+      ? Math.min(Math.max(...cueSecs) + REVIEW_AFTER_CUE_SEC, latest)
+      : durSec * REVIEW_NO_CUE_SHARE;
+    const frame = start + Math.min(Math.max(Math.round(local * fps), 0), Math.max(p.frameCount - 1, 0));
+    start += p.frameCount;
+    return { id: p.id, frame, sec: Number((frame / fps).toFixed(3)) };
+  });
 }
 
 function probeMedia(videoPath, ffprobe = 'ffprobe') {
