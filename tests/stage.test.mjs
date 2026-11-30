@@ -19,6 +19,7 @@ import { lintStoryboard } from '../skills/topic-to-video/scripts/lib/match.mjs';
 import { buildTimeline } from '../skills/topic-to-video/scripts/lib/timebase.mjs';
 import { buildShotPlans, evaluateFrame } from '../skills/topic-to-video/scripts/lib/scene.mjs';
 import { validateProject } from './helpers/schema.mjs';
+import { FRAMES, textBox } from '../skills/topic-to-video/scripts/lib/frame.mjs';
 
 const manifest = JSON.parse(readFileSync(join(import.meta.dirname, '../skills/topic-to-video/assets/host/manifest.json'), 'utf8'));
 
@@ -567,4 +568,38 @@ test('dual-theme world fixtures (cache paper+kitchen/street & flight chalkboard+
   assert.ok(flightStage.includes('data-outfit="hardhat"'));
   assert.ok(renderedByTheme.flight.some((r) => r.frame.vectorSvg.includes('data-icon="c_airfoil"')));
   assert.ok(flightLab.includes('data-scene="lab"'));
+});
+
+// The count badge circle on screen: same radius rule as drawStateOverlay, centered on the digits item.
+function countBadgeBox(el, item, scale = 1) {
+  const rad = Math.max(16, Math.min(28, Math.min(el.bbox.w, el.bbox.h) * 0.24)) * scale;
+  return { x: item.x - rad, y: item.y - rad, w: rad * 2, h: rad * 2 };
+}
+
+test('a count:* badge never covers its own object label (ticket 304凭证, every prop, sm/md/lg, 16:9 and 9:16, above and inside, held up)', () => {
+  const checks = [];
+  for (const [ratio, frame] of Object.entries(FRAMES)) {
+    for (const size of ['sm', 'md', 'lg']) {
+      for (const layer of ['ground', 'mid', 'air']) {
+        for (const [prop, scale] of [...Object.keys(PROP_META).map((p) => [p, 1]), ['ticket', 1.25]]) {
+          const label = prop === 'ticket' ? '304凭证' : '三个字长标签';
+          const data = {
+            heading: '省下跑超市的路',
+            objects: [
+              { prop: 'fridge', label: '冰箱缓存', at: 'center', state: 'fresh' },
+              { prop, label, at: 'right', layer, size, state: 'count:304' },
+            ],
+          };
+          const r = renderStage(data, { frame, seed: 'badge', elementStates: [{}, { scale }] });
+          const lab = r.textItems.find((t) => t.key === 'stage-label-1');
+          const cnt = r.textItems.find((t) => t.key === 'stage-count-1');
+          assert.ok(lab && cnt, `${prop} ${ratio} ${size} ${layer}: label and badge are both drawn`);
+          const lb = textBox(lab);
+          const bb = countBadgeBox(r.elements[1], cnt, scale);
+          if (boxesOverlap(lb, bb)) checks.push(`${prop}×${scale} ${ratio} ${size} ${layer}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(checks, [], `badge overlaps the label in ${checks.length} cases, e.g. ${checks.slice(0, 4).join('; ')}`);
 });

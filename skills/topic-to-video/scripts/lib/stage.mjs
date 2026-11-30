@@ -1078,6 +1078,18 @@ export function renderStage(visualData, {
       else backVectors.push(wrapped);
     }
 
+    // Count badge circle on screen (drawStateOverlay's radius, scaled with the prop) so the label can keep clear of it.
+    let badge = null;
+    if (isCountState(effState)) {
+      const rad = Math.max(16, Math.min(28, Math.min(b.w, b.h) * 0.24));
+      const pulse = st.highlight > 0 && st.highlight < 1 ? 1 + 0.06 * Math.sin(Math.PI * clamp01(st.highlight)) : 1;
+      const bumpScale = st.bump ? 1 + 0.08 * st.bump : 1;
+      const baseSc = (st.scale ?? 1) * pulse * bumpScale;
+      const bx = cx + (b.x + b.w - rad * 0.25 - cx) * baseSc + (st.dx ?? 0);
+      const by = cy + (b.y + rad * 0.25 - cy) * baseSc + (st.dy ?? 0);
+      badge = { rad, baseSc, bx, by, top: by - rad * baseSc, bottom: by + rad * baseSc };
+    }
+
     if (el.label) {
       const dp = clamp01(st.drawProgress ?? 1);
       if (dp > 0) {
@@ -1088,7 +1100,7 @@ export function renderStage(visualData, {
           : chars.slice(0, Math.min(maxPartial, Math.max(1, Math.ceil(dp * chars.length)))).join('');
         if (shownLabel) {
           const labelX = clampPortraitTextX(bEff.x + bEff.w / 2, el.label, 36, frame);
-          const yAbove = bEff.y - 24;
+          const yAbove = Math.min(bEff.y - 24, badge ? badge.top - 24 : Infinity);
           const halfW = Math.max(36, (chars.length * 36) / 2);
           const aboveBox = { x: labelX - halfW, y: yAbove - 18, w: halfW * 2, h: 36 };
           const conflicts = yAbove < frame.stage.bounds.airTopMin
@@ -1097,7 +1109,7 @@ export function renderStage(visualData, {
             key: `stage-label-${i}`,
             text: shownLabel,
             x: labelX,
-            y: conflicts ? bEff.y + bEff.h * 0.55 : yAbove,
+            y: conflicts ? Math.max(bEff.y + bEff.h * 0.55, badge ? badge.bottom + 24 : -Infinity) : yAbove,
             fontSize: 36,
             color: pal.ink,
             stroke: pal.paper,
@@ -1109,17 +1121,10 @@ export function renderStage(visualData, {
       }
     }
 
-    if (isCountState(effState)) {
+    if (badge) {
       const digits = effState.slice(6);
-      const rad = Math.max(16, Math.min(28, Math.min(b.w, b.h) * 0.24));
-      const bxLocal = b.x + b.w - rad * 0.25;
-      const byLocal = b.y + rad * 0.25;
-      const pulse = st.highlight > 0 && st.highlight < 1 ? 1 + 0.06 * Math.sin(Math.PI * clamp01(st.highlight)) : 1;
-      const bumpScale = st.bump ? 1 + 0.08 * st.bump : 1;
-      const baseSc = (st.scale ?? 1) * pulse * bumpScale;
+      const { rad, baseSc, bx, by } = badge;
       const flipScale = isCountState(prevState) && prevState !== effState && sp < 1 ? 1 + 0.12 * Math.sin(Math.PI * sp) : 1;
-      const bx = cx + (bxLocal - cx) * baseSc + (st.dx ?? 0);
-      const by = cy + (byLocal - cy) * baseSc + (st.dy ?? 0);
       const showPrevDigits = isCountState(prevState) && prevState !== effState && sp < 0.5;
       const shownDigits = showPrevDigits ? prevState.slice(6) : digits;
       const len = [...shownDigits].length;
