@@ -1,8 +1,9 @@
 // L1 video quality audit: ffprobe media & BT.709 color checks, A/V duration diff, anchor sync,
 // frame-to-frame jump MAD, motion freeze detection, host occlusion & rushed move checks,
-// 3x4 contact sheet, transition strip, qa.json and qa.md (出片质量设计 §9, 火柴人主持人设计 §7.6, §12).
+// 3x4 contact sheet, transition strip, one review frame per shot, qa.json and qa.md
+// (出片质量设计 §9, 火柴人主持人设计 §7.6, §12, 生图背景与看图自查设计 §6.1).
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { splitSentences } from './captions.mjs';
 import { FRAMES, isPortrait } from './frame.mjs';
@@ -139,6 +140,28 @@ function generateTransitionStrip(videoPath, outPng, cutFrames, fps, ffmpeg = 'ff
   ]);
 }
 
+const REVIEW_FILE = /^sh\d{2,3}\.png$/;
+
+/**
+ * Cuts one review frame per shot from the finished video into `<outDir>/review/shNN.png` (生图背景与看图自查设计 §6.1).
+ * Earlier shot frames are removed first so the folder matches this qa.json; other files stay. A frame FFmpeg cannot cut is skipped.
+ */
+function generateReviewFrames(videoPath, outDir, times, fps, ffmpeg = 'ffmpeg', frame = FRAMES['16:9']) {
+  const dir = join(outDir, 'review');
+  mkdirSync(dir, { recursive: true });
+  for (const name of readdirSync(dir)) if (REVIEW_FILE.test(name)) rmSync(join(dir, name), { force: true });
+  const [w, h] = isPortrait(frame) ? [540, 960] : [960, 540];
+  const written = [];
+  for (const t of times) {
+    const name = `${t.id}.png`;
+    if (!REVIEW_FILE.test(name)) continue;
+    // Input seeking decodes from the keyframe before the time; half a frame early lands exactly on frame t.frame.
+    spawnSync(ffmpeg, ['-y', '-loglevel', 'error', '-ss', Math.max(0, (t.frame - 0.5) / fps).toFixed(4), '-i', videoPath, '-vf', `scale=${w}:${h}`, '-frames:v', '1', join(dir, name)]);
+    if (existsSync(join(dir, name))) written.push({ id: t.id, file: `review/${name}`, sec: t.sec });
+  }
+  return written;
+}
+
 const MIX_CHECKS = [
   { key: 'musicMarginDb', stem: 'musicMid', windowMs: 400, stepMs: 200, floorDb: 15, code: 'MUSIC_TOO_LOUD', label: '音乐' },
   { key: 'sfxMarginDb', stem: 'sfxMid', windowMs: 100, stepMs: 50, floorDb: 8, code: 'SFX_OVER_VOICE', label: '音效' },
@@ -271,9 +294,10 @@ export async function runQa(projectDir, {
   const motionFrames = new Set();
   const anchoredCues = [];
 
+  let plans = [];
   if (tl) {
     let cursorFrame = 0;
-    const plans = shotPlans ?? tl.shots.map((s) => ({ id: s.id, frameCount: s.frameCount, cues: [] }));
+    plans = shotPlans ?? tl.shots.map((s) => ({ id: s.id, frameCount: s.frameCount, cues: [] }));
     for (const p of plans) {
       cutFrames.add(cursorFrame);
       if (cursorFrame > 0) cutFrames.add(cursorFrame + 1); // allow 1-frame codec alignment
@@ -344,11 +368,12 @@ export async function runQa(projectDir, {
     .map((text, j) => ({ key: `${sec.id}-${j}`, spans: toSpoken(text, sec.pronunciation).spans }))
     .filter((r) => r.spans.length));
 
-  // Visual review aids: contact.png & transitions.png
+  // Visual review aids: contact.png, transitions.png and one review frame per shot
   const durSec = Number(probe.format.duration ?? 1);
   generateContactSheet(videoPath, join(outDir, 'contact.png'), durSec, ffmpeg, fr);
   if (isPortrait(fr)) generateContactSheet(videoPath, join(outDir, 'contact-safe.png'), durSec, ffmpeg, fr, true);
   generateTransitionStrip(videoPath, join(outDir, 'transitions.png'), cutFrames, fps, ffmpeg, fr);
+  const reviewFrames = generateReviewFrames(videoPath, outDir, reviewFrameTimes(plans, fps), fps, ffmpeg, fr);
 
   const report = {
     ok: issues.length === 0,
@@ -371,6 +396,7 @@ export async function runQa(projectDir, {
       sound_mix: 'not_checked',
       number_reading: 'not_checked',
     },
+    review_frames: reviewFrames,
     audio: audio
       ? {
         music_margin_db: audio.levels?.musicMarginDb ?? null,
@@ -409,7 +435,7 @@ export async function runQa(projectDir, {
       : ['- 无']),
     '',
     '## 人工复核项（`not_checked`）',
-    `- 画面审美与排版平衡：\`not_checked\`（请看 \`${rel}/contact.png\`、\`${rel}/transitions.png\`）`,
+    `- 画面审美与排版平衡：\`not_checked\`（请看 ${reviewFrames.length ? `\`${rel}/review/\` 的逐镜检查帧、` : ''}\`${rel}/contact.png\`、\`${rel}/transitions.png\`）`,
     ...(isPortrait(fr) ? [`- 真机遮挡：\`not_checked\`（文字安全框 x ${fr.textSafe.x}–${fr.textSafe.x + fr.textSafe.w}、y ${fr.textSafe.y}–${fr.textSafe.y + fr.textSafe.h} 是第三方估算，见 \`${rel}/contact-safe.png\`；上传前设为仅自己可见，在抖音、TikTok、Shorts 预览一次）`] : []),
     '- 配音自然度与停顿：`not_checked`',
     '- 口型抽检（开头/中段/结尾）：`not_checked`',
