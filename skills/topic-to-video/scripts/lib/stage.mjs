@@ -718,6 +718,7 @@ export function evaluateStageObjects(shotPlan, t, hostMeta = null) {
     let carried = false;
     let heldUp = false;
     let inFront = false;
+    let labelMaxY;
 
     // 4. Dropped spots / active carry / active hold_up
     const isHeldUpNow = inter?.kind === 'hold_up' && inter?.targetIdx === i;
@@ -730,6 +731,8 @@ export function evaluateStageObjects(shotPlan, t, hostMeta = null) {
         dy = pos[1] - (bbox.y + bbox.h);
       }
       heldUp = true;
+      // While it rises and comes down past the face, the label stays above the host's head.
+      if (Number.isFinite(inter.headTop)) labelMaxY = inter.headTop - 24;
       carried = isCarriedNow;
       inFront = true;
       liftY = -dy;
@@ -771,6 +774,7 @@ export function evaluateStageObjects(shotPlan, t, hostMeta = null) {
       carried,
       heldUp,
       inFront,
+      ...(labelMaxY !== undefined ? { labelMaxY } : {}),
       drawProgress,
       bump: 0,
     };
@@ -1093,11 +1097,12 @@ export function renderStage(visualData, {
           const aboveBox = { x: labelX - halfW, y: yAbove - 18, w: halfW * 2, h: 36 };
           const conflicts = yAbove < frame.stage.bounds.airTopMin
             || effectiveBoxes.some((other, j) => j !== i && other.visible && boxesOverlap(aboveBox, other.shifted));
+          const labelY = conflicts ? bEff.y + bEff.h * 0.55 : yAbove;
           textItems.push({
             key: `stage-label-${i}`,
             text: shownLabel,
             x: labelX,
-            y: conflicts ? bEff.y + bEff.h * 0.55 : yAbove,
+            y: Number.isFinite(st.labelMaxY) ? Math.min(labelY, st.labelMaxY) : labelY,
             fontSize: 36,
             color: pal.ink,
             stroke: pal.paper,
