@@ -214,6 +214,22 @@ test('render.md documents every render error code, the voice fix and the QA foll
   for (const word of ['recommended_voice', 'preset', '--sample', 'qa.md', 'not_checked', 'npm install --prefix', '退出码 2', 'LINK_LABEL_OVER_HOST']) assert.ok(render.includes(word), word);
 });
 
+test('render.md explains the review frames, the 7-item visual self-review and which fields the agent may fix without asking', () => {
+  const render = read('references/render.md');
+  for (const word of ['`review/`', 'review_frames', '960×540', '540×960', '1.2 秒', '0.3 秒', '70%', '物件的 `at`、`size`、`layer` 和 `host.at`', '不加 `revision`', '最多自查 2 轮', '未自查', 'contact-safe.png']) assert.ok(render.includes(word), word);
+  // Changing a shot also re-renders the next one (shotCacheKey includes prevShot), and a frame FFmpeg cannot cut is missing from review_frames.
+  for (const word of ['其余命中缓存', '`review_frames` 比镜头少']) assert.ok(render.includes(word), word);
+  // Scenario 12 on agy (2026-11-30) missed shrunken, off-centre objects with the bare list; the item asks where the subject is and compares it with the next shots.
+  assert.match(render, /^3\. 构图：[^\n]*主体[^\n]*相邻镜头/m);
+  for (const item of ['1. 文字：', '2. 重叠：', '3. 构图：', '4. 指向：', '5. 切题：', '6. 画风：', '7. 竖屏：']) assert.ok(render.includes(item), item);
+});
+
+test('SKILL.md has the agent look at the review frames before delivering an L1 video and report it', () => {
+  const skill = read('SKILL.md');
+  assert.match(skill, /^\| 3 \| L1 出片[^\n]*\| 看图自查后，交付 `out\/final\.mp4` 与 `qa\.md` \|$/m);
+  assert.match(skill, /^- L1：[^\n]*看图自查结果/m);
+});
+
 test('the description says the skill renders a video locally', () => {
   const description = read('SKILL.md').match(/^description: (.+)$/m)[1];
   assert.match(description, /渲染成片/);

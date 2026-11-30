@@ -29,7 +29,7 @@ description: 把主题、资料或讲稿做成中文知识解说视频：写讲�
 | --- | --- | --- | --- |
 | 1 | 写 `project.json` 的 `brief`、`settings`、`sections`，再写 `讲稿.md` | [script.md](references/script.md) | 接着做第 2 步 |
 | 2 | 定视觉世界、写 `shots`，再写 `分镜.md`；运行 `doctor.mjs` | [world.md](references/world.md) 与 [storyboard.md](references/storyboard.md) | **确认①**：请用户确认讲稿和分镜，并说明确认后做什么 |
-| 3 | L1 出片：配音、渲染、QA | [render.md](references/render.md) | 交付 `out/final.mp4` 与 `qa.md` |
+| 3 | L1 出片：配音、渲染、QA | [render.md](references/render.md) | 看图自查后，交付 `out/final.mp4` 与 `qa.md` |
 | 3 | L0 提示词包：写 `提示词包.md` | [prompt-pack.md](references/prompt-pack.md) | 交付 L0 |
 
 - 按步读取：每一步只读表里列出的 reference；只需要向用户提问时一份都不读。schema 和 `scripts/` 的源码都不用读。
@@ -64,5 +64,5 @@ description: 把主题、资料或讲稿做成中文知识解说视频：写讲�
 
 告诉用户：项目文件夹和每个文件的路径；哪些内容已确认、哪些还没确认；`brief.open_questions` 中待核实的事项。
 
-- L1：成片路径、时长、分辨率、QA 结论（`issues` 数和 `not_checked` 的人工项）；带角标的是未审核初稿。下一步可以返修（只重渲改动的镜头）、加 `--ratio 9:16` 再出竖屏、先试听再换配音人设。
+- L1：成片路径、时长、分辨率、QA 结论（`issues` 数和 `not_checked` 的人工项）、看图自查结果；带角标的是未审核初稿。下一步可以返修（只重渲改动的镜头）、加 `--ratio 9:16` 再出竖屏、先试听再换配音人设。
 - L0：提示词包交给哪个模型，怎样配音和剪辑。

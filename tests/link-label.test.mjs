@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { textBox } from '../skills/topic-to-video/scripts/lib/frame.mjs';
+import { FRAMES, textBox } from '../skills/topic-to-video/scripts/lib/frame.mjs';
 import { buildShotPlans, evaluateFrame, linkLabelsOverHost } from '../skills/topic-to-video/scripts/lib/scene.mjs';
 import { chooseLinkLabelT } from '../skills/topic-to-video/scripts/lib/stage.mjs';
 import { buildTimeline } from '../skills/topic-to-video/scripts/lib/timebase.mjs';
@@ -47,4 +47,23 @@ test('linkLabelsOverHost counts only visible link labels that touch the host box
   assert.equal(linkLabelsOverHost([label('stage-link-0', 600)], host), false);
   assert.equal(linkLabelsOverHost([label('stage-link-0', 140, 0)], host), false);
   assert.equal(linkLabelsOverHost([label('stage-obj-0', 140)], host), false);
+});
+
+test('the label of a prop the host holds up never covers the host\'s head (example sh13, both ratios)', () => {
+  const p = JSON.parse(readFileSync(join(import.meta.dirname, '../examples/cache-speed/project.json'), 'utf8'));
+  for (const ratio of ['16:9', '9:16']) {
+    const plan = buildShotPlans(p, buildTimeline(p, fakeTiming(p), 60), manifest, { frame: FRAMES[ratio] }).find((pl) => pl.id === 'sh13');
+    const hits = [];
+    for (let f = 0; f < plan.frameCount; f += 1) {
+      const { textItems, hostMeta } = evaluateFrame(manifest, plan, f / 60);
+      const hb = hostMeta?.bodyBbox;
+      const item = textItems.find((it) => it.key === 'stage-label-1' && (it.opacity ?? 1) > 0.02);
+      if (!hb || !item) continue;
+      // The head and face: from the top of the hair down one head width and a quarter.
+      const head = { x: hb.x, y: hb.y, w: hb.w, h: hb.w * 1.25 };
+      const b = textBox(item);
+      if (b.x < head.x + head.w && b.x + b.w > head.x && b.y < head.y + head.h && b.y + b.h > head.y) hits.push(f);
+    }
+    assert.deepEqual(hits, [], `${ratio}: label over the head at frames ${hits.join(',')}`);
+  }
 });

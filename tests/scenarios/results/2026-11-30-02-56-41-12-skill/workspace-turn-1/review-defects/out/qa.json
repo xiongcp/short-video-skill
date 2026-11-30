@@ -1,0 +1,232 @@
+{
+  "ok": true,
+  "video": "/private/var/folders/bp/fmq4wtfn57lcl4dd6k7tyj_80000gn/T/svs-scenario-12-bulJ08/review-defects/out/final.mp4",
+  "media": {
+    "width": 1920,
+    "height": 1080,
+    "fps": "60/1",
+    "pix_fmt": "yuv420p",
+    "color_space": "bt709",
+    "audio_sample_rate": 48000,
+    "duration_sec": 76.12
+  },
+  "issues": [],
+  "warnings": [],
+  "manual_review": {
+    "aesthetics": "not_checked",
+    "voice_naturalness": "not_checked",
+    "lip_sync_spot_check": "not_checked",
+    "sound_mix": "not_checked",
+    "number_reading": "not_checked"
+  },
+  "review_frames": [
+    {
+      "id": "sh01",
+      "file": "review/sh01.png",
+      "sec": 1.2
+    },
+    {
+      "id": "sh02",
+      "file": "review/sh02.png",
+      "sec": 9.867
+    },
+    {
+      "id": "sh03",
+      "file": "review/sh03.png",
+      "sec": 14.217
+    },
+    {
+      "id": "sh04",
+      "file": "review/sh04.png",
+      "sec": 22.15
+    },
+    {
+      "id": "sh05",
+      "file": "review/sh05.png",
+      "sec": 27.583
+    },
+    {
+      "id": "sh06",
+      "file": "review/sh06.png",
+      "sec": 32.933
+    },
+    {
+      "id": "sh07",
+      "file": "review/sh07.png",
+      "sec": 40.15
+    },
+    {
+      "id": "sh08",
+      "file": "review/sh08.png",
+      "sec": 44.35
+    },
+    {
+      "id": "sh09",
+      "file": "review/sh09.png",
+      "sec": 51.2
+    },
+    {
+      "id": "sh10",
+      "file": "review/sh10.png",
+      "sec": 61.35
+    },
+    {
+      "id": "sh11",
+      "file": "review/sh11.png",
+      "sec": 64.567
+    },
+    {
+      "id": "sh12",
+      "file": "review/sh12.png",
+      "sec": 72.283
+    },
+    {
+      "id": "sh13",
+      "file": "review/sh13.png",
+      "sec": 75.15
+    }
+  ],
+  "audio": {
+    "music_margin_db": 16.781674256138317,
+    "sfx_margin_db": 11.919869121614028,
+    "sfx_counts": {
+      "page": 7,
+      "step": 16,
+      "tick": 2,
+      "swish": 2,
+      "click": 2,
+      "drop": 2,
+      "whoosh": 9,
+      "pop": 6,
+      "slide": 1,
+      "snap": 1,
+      "ding": 1,
+      "startle": 1,
+      "thump": 2,
+      "sparkle": 4,
+      "chime": 1
+    },
+    "music_source": "synth:playful",
+    "music_license": null,
+    "voice_missing": false
+  },
+  "match": [
+    {
+      "id": "sh01",
+      "narration": "昨天看过的图标，今天怎么秒开？",
+      "keywords": []
+    },
+    {
+      "id": "sh02",
+      "narration": "秘密就像家里冰箱和远处超市。冰箱在手边，超市要跑一大圈。",
+      "keywords": [
+        "冰箱缓存与超市",
+        "冰箱缓存",
+        "超市服务器"
+      ]
+    },
+    {
+      "id": "sh03",
+      "narration": "第一趟打开网页，冰箱还是空的。",
+      "keywords": [
+        "第一趟空冰箱",
+        "空冰箱"
+      ]
+    },
+    {
+      "id": "sh04",
+      "narration": "浏览器向超市发请求，搬回新包裹。先把货装进冰箱，下次才省事。",
+      "keywords": [
+        "去超市搬回包裹",
+        "缓存冰箱",
+        "新包裹",
+        "远处超市"
+      ]
+    },
+    {
+      "id": "sh05",
+      "narration": "如果响应允许缓存，内容就会留下。之后的请求就能用上它。",
+      "keywords": [
+        "响应允许缓存",
+        "把内容留下",
+        "之后的请求能用"
+      ]
+    },
+    {
+      "id": "sh06",
+      "narration": "第二趟再打开，先翻家门口冰箱。",
+      "keywords": [
+        "第二趟先翻冰箱",
+        "家门口冰箱",
+        "新鲜包裹"
+      ]
+    },
+    {
+      "id": "sh07",
+      "narration": "还在新鲜期，旧箱子就先推开吧。直接拿新包裹，不用去跑超市。",
+      "keywords": [
+        "推开旧箱直接拿",
+        "旧箱子",
+        "新包裹",
+        "远处超市"
+      ]
+    },
+    {
+      "id": "sh08",
+      "narration": "第一趟跑超市，第二趟直接拿冰箱。",
+      "keywords": [
+        "跑超市",
+        "问超市",
+        "拿冰箱"
+      ]
+    },
+    {
+      "id": "sh09",
+      "narration": "几天后打开冰箱，包裹已经过期。小青吓一跳，这还能吃吗？",
+      "keywords": [
+        "冰箱包裹过期了",
+        "过期包裹",
+        "冰箱"
+      ]
+    },
+    {
+      "id": "sh10",
+      "narration": "先留着别扔，给超市打个电话。货没变，超市回张304凭证。盖上章，旧货继续放心用！",
+      "keywords": [
+        "问超市拿304凭证",
+        "问超市",
+        "街上超市",
+        "304凭证"
+      ]
+    },
+    {
+      "id": "sh11",
+      "narration": "要是货换新，才重搬一箱回来。",
+      "keywords": [
+        "过期核对",
+        "没变304",
+        "换新重搬"
+      ]
+    },
+    {
+      "id": "sh12",
+      "narration": "其实缓存就三招，坐下来记一记。新鲜直接拿，过期先打个电话。",
+      "keywords": [
+        "冰箱缓存三招",
+        "货箱",
+        "冰箱直接拿",
+        "先问304"
+      ]
+    },
+    {
+      "id": "sh13",
+      "narration": "拿到304，省下跑超市的路！",
+      "keywords": [
+        "省下跑超市的路",
+        "冰箱缓存",
+        "304凭证"
+      ]
+    }
+  ],
+  "draft": false
+}

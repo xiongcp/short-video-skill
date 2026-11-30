@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
-import { agentInvocation, findProjects, inspectProject, inspectRender, installSkill, keepInResults, parseAgyStream, parseClaudeStream, skillVersion } from './scenarios/run.mjs';
+import { agentInvocation, copyFixtures, findProjects, inspectProject, inspectRender, installSkill, keepInResults, parseAgyStream, parseClaudeStream, skillVersion } from './scenarios/run.mjs';
 
 const scratch = (name) => mkdtempSync(join(tmpdir(), `svs-${name}-`));
 const put = (dir, path, content) => {
@@ -163,4 +163,16 @@ test('inspectRender reads the size, frame rate and length of final.mp4 and the q
   const r = inspectRender(dir);
   assert.deepEqual({ ...r.final, duration: Math.round(r.final.duration) }, { exists: true, width: 320, height: 240, fps: 30, duration: 1 });
   assert.deepEqual(r.qa, { ok: true, issues: 1, draft: true });
+});
+
+test('copyFixtures copies a file and a whole project folder into the workspace', () => {
+  const from = scratch('fixtures');
+  put(from, 'long-article.md', '# 长文');
+  put(from, 'review-defects/project.json', '{}');
+  put(from, 'review-defects/讲稿.md', '# 讲稿');
+  const work = scratch('work');
+  copyFixtures(work, ['long-article.md', 'review-defects'], from);
+  assert.equal(readFileSync(join(work, 'long-article.md'), 'utf8'), '# 长文');
+  assert.equal(readFileSync(join(work, 'review-defects/讲稿.md'), 'utf8'), '# 讲稿');
+  assert.throws(() => copyFixtures(work, ['missing.wav'], from), /缺少夹具 missing\.wav/);
 });

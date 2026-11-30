@@ -1,0 +1,863 @@
+{
+  "version": 1,
+  "revision": 1,
+  "title": "为什么缓存能让网页变快？",
+  "brief": {
+    "topic": "为什么缓存能让网页变快？",
+    "audience": "经常用浏览器、没有网络基础的观众",
+    "promise": "缓存就像家门口的冰箱，新鲜时直接拿，过期再向远处超市确认304",
+    "sources": [
+      {
+        "id": "src01",
+        "title": "RFC 9111 · HTTP Caching",
+        "where": "https://www.rfc-editor.org/rfc/rfc9111.html",
+        "note": "§4 复用条件，§4.2 新鲜度，§4.3 验证"
+      }
+    ],
+    "open_questions": [
+      "配音后核对每段实际时长和同台舞台留白"
+    ]
+  },
+  "settings": {
+    "ratio": "16:9",
+    "target_seconds": 65,
+    "lang": "zh-CN",
+    "host": "xiaoqing",
+    "theme": "light",
+    "sentence_gap_ms": 250,
+    "outfit": "apron"
+  },
+  "voice": {
+    "provider": "command",
+    "voice": "Tingting",
+    "command": "say -v Tingting -o {out} {text}"
+  },
+  "world": {
+    "metaphor": "缓存是家门口的冰箱，服务器是远处的超市，304 是打电话问超市东西还新鲜吗",
+    "style": "paper",
+    "scene": "kitchen"
+  },
+  "sound": {
+    "sfx": "auto",
+    "music": {
+      "mood": "playful"
+    }
+  },
+  "sections": [
+    {
+      "id": "s01",
+      "title": "冰箱还是超市",
+      "text": "昨天看过的图标，今天怎么秒开？秘密就像家里冰箱和远处超市。冰箱在手边，超市要跑一大圈。"
+    },
+    {
+      "id": "s02",
+      "title": "第一趟先填满冰箱",
+      "text": "第一趟打开网页，冰箱还是空的。浏览器向超市发请求，搬回新包裹。先把货装进冰箱，下次才省事。如果响应允许缓存，内容就会留下。之后的请求就能用上它。",
+      "source_ids": [
+        "src01"
+      ]
+    },
+    {
+      "id": "s03",
+      "title": "第二趟冰箱直接拿",
+      "text": "第二趟再打开，先翻家门口冰箱。还在新鲜期，旧箱子就先推开吧。直接拿新包裹，不用去跑超市。第一趟跑超市，第二趟直接拿冰箱。",
+      "source_ids": [
+        "src01"
+      ]
+    },
+    {
+      "id": "s04",
+      "title": "过期后打电话问304",
+      "text": "几天后打开冰箱，包裹已经过期。小青吓一跳，这还能吃吗？先留着别扔，给超市打个电话。货没变，超市回张304凭证。盖上章，旧货继续放心用！要是货换新，才重搬一箱回来。",
+      "pronunciation": [
+        {
+          "term": "304",
+          "reading": "三零四"
+        }
+      ],
+      "source_ids": [
+        "src01"
+      ]
+    },
+    {
+      "id": "s05",
+      "title": "坐下来记住三招",
+      "text": "其实缓存就三招，坐下来记一记。新鲜直接拿，过期先打个电话。拿到304，省下跑超市的路！",
+      "pronunciation": [
+        {
+          "term": "304",
+          "reading": "三零四"
+        }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "id": "sh01",
+      "section": "s01",
+      "sentences": [
+        0
+      ],
+      "layout": "host-left",
+      "host": {
+        "expr": "curious",
+        "gesture": "think"
+      },
+      "visual": {
+        "template": "title",
+        "data": {
+          "heading": "同张图，为何秒开？",
+          "sub": "冰箱还是超市"
+        }
+      },
+      "cues": [
+        {
+          "sentence": 0,
+          "do": "prop",
+          "target": "question"
+        }
+      ],
+      "note": "抛出开场疑问：昨天看过的图标今天为什么秒开"
+    },
+    {
+      "id": "sh02",
+      "section": "s01",
+      "sentences": [
+        1,
+        2
+      ],
+      "layout": "stage",
+      "host": {
+        "expr": "explaining",
+        "gesture": "present",
+        "at": "left"
+      },
+      "visual": {
+        "template": "stage",
+        "data": {
+          "heading": "冰箱缓存与超市",
+          "objects": [
+            {
+              "prop": "fridge",
+              "label": "冰箱缓存",
+              "at": "mid-left",
+              "state": "closed"
+            },
+            {
+              "prop": "shop",
+              "label": "超市服务器",
+              "at": "right",
+              "size": "sm",
+              "state": "open"
+            }
+          ],
+          "links": [
+            {
+              "from": 0,
+              "to": 1,
+              "style": "dashed",
+              "label": "很远"
+            }
+          ]
+        }
+      },
+      "cues": [
+        {
+          "sentence": 1,
+          "at": "冰箱",
+          "do": "prop",
+          "target": "none"
+        },
+        {
+          "sentence": 1,
+          "at": "冰箱",
+          "do": "move",
+          "target": 0
+        },
+        {
+          "sentence": 1,
+          "at": "冰箱",
+          "do": "gesture",
+          "target": "tap"
+        },
+        {
+          "sentence": 2,
+          "at": "超市",
+          "do": "highlight",
+          "target": 1
+        }
+      ],
+      "note": "用厨房冰箱与远处超市比喻缓存和服务器"
+    },
+    {
+      "id": "sh03",
+      "section": "s02",
+      "sentences": [
+        0
+      ],
+      "layout": "stage",
+      "host": {
+        "expr": "worried",
+        "gesture": "shrug",
+        "at": "mid-left"
+      },
+      "visual": {
+        "template": "stage",
+        "data": {
+          "heading": "第一趟空冰箱",
+          "objects": [
+            {
+              "prop": "fridge",
+              "label": "空冰箱",
+              "at": 0.1,
+              "state": "closed",
+              "size": "sm"
+            }
+          ],
+          "links": []
+        }
+      },
+      "cues": [
+        {
+          "sentence": 0,
+          "at": "打开",
+          "do": "open",
+          "target": 0
+        },
+        {
+          "sentence": 0,
+          "at": "空",
+          "do": "state",
+          "target": 0,
+          "value": "empty"
+        }
+      ],
+      "note": "第一趟打开冰箱，发现里面是空的"
+    },
+    {
+      "id": "sh04",
+      "section": "s02",
+      "sentences": [
+        1,
+        2
+      ],
+      "layout": "stage",
+      "scene": "street",
+      "host": {
+        "expr": "explaining",
+        "gesture": "idle",
+        "at": "mid-left"
+      },
+      "visual": {
+        "template": "stage",
+        "data": {
+          "heading": "去超市搬回包裹",
+          "objects": [
+            {
+              "prop": "fridge",
+              "label": "缓存冰箱",
+              "at": "left",
+              "state": "open"
+            },
+            {
+              "prop": "package",
+              "label": "新包裹",
+              "at": "center",
+              "layer": "mid",
+              "state": "fresh"
+            },
+            {
+              "prop": "shop",
+              "label": "远处超市",
+              "at": "right",
+              "size": "sm",
+              "state": "open"
+            }
+          ],
+          "links": [
+            {
+              "from": 0,
+              "to": 2,
+              "style": "dashed",
+              "label": "请求"
+            },
+            {
+              "from": 2,
+              "to": 0,
+              "style": "solid",
+              "label": "送回"
+            }
+          ]
+        }
+      },
+      "cues": [
+        {
+          "sentence": 1,
+          "at": "请求",
+          "do": "send",
+          "target": 0,
+          "value": "mail"
+        },
+        {
+          "sentence": 1,
+          "at": "新包裹",
+          "do": "send",
+          "target": 1,
+          "value": "package"
+        },
+        {
+          "sentence": 2,
+          "at": "装进",
+          "do": "carry",
+          "target": 1
+        },
+        {
+          "sentence": 2,
+          "at": "冰箱",
+          "do": "move",
+          "target": 0
+        },
+        {
+          "sentence": 2,
+          "at": "省事",
+          "do": "carry",
+          "target": "none"
+        }
+      ],
+      "note": "向街上超市发请求，把送回的新包裹搬到冰箱旁放下"
+    },
+    {
+      "id": "sh05",
+      "section": "s02",
+      "sentences": [
+        3,
+        4
+      ],
+      "layout": "host-left",
+      "host": {
+        "expr": "explaining",
+        "gesture": "point"
+      },
+      "visual": {
+        "template": "bullets",
+        "data": {
+          "items": [
+            "响应允许缓存",
+            "把内容留下",
+            "之后的请求能用"
+          ],
+          "icons": [
+            "check",
+            "fridge",
+            "package"
+          ]
+        }
+      },
+      "cues": [
+        {
+          "sentence": 4,
+          "do": "reveal",
+          "target": 2
+        },
+        {
+          "sentence": 4,
+          "do": "gesture",
+          "target": "emphasize"
+        },
+        {
+          "sentence": 4,
+          "do": "prop",
+          "target": "bulb"
+        }
+      ],
+      "note": "保存副本是有条件的：响应允许缓存"
+    },
+    {
+      "id": "sh06",
+      "section": "s03",
+      "sentences": [
+        0
+      ],
+      "layout": "stage",
+      "host": {
+        "expr": "curious",
+        "gesture": "lean_in",
+        "at": "mid-left"
+      },
+      "visual": {
+        "template": "stage",
+        "data": {
+          "heading": "第二趟先翻冰箱",
+          "objects": [
+            {
+              "prop": "fridge",
+              "label": "家门口冰箱",
+              "at": "center",
+              "state": "closed"
+            },
+            {
+              "prop": "package",
+              "label": "新鲜包裹",
+              "at": "mid-right",
+              "layer": "mid",
+              "state": "fresh"
+            }
+          ],
+          "links": []
+        }
+      },
+      "cues": [
+        {
+          "sentence": 0,
+          "at": "翻",
+          "do": "prop",
+          "target": "none"
+        },
+        {
+          "sentence": 0,
+          "at": "翻",
+          "do": "open",
+          "target": 0
+        },
+        {
+          "sentence": 0,
+          "at": "冰箱",
+          "do": "state",
+          "target": 0,
+          "value": "fresh"
+        }
+      ],
+      "note": "第二趟先打开家门口冰箱查看新鲜度"
+    },
+    {
+      "id": "sh07",
+      "section": "s03",
+      "sentences": [
+        1,
+        2
+      ],
+      "layout": "stage",
+      "host": {
+        "expr": "happy",
+        "gesture": "present",
+        "at": "mid-left"
+      },
+      "visual": {
+        "template": "stage",
+        "data": {
+          "heading": "推开旧箱直接拿",
+          "objects": [
+            {
+              "prop": "box",
+              "label": "旧箱子",
+              "at": "left",
+              "state": "crossed"
+            },
+            {
+              "prop": "package",
+              "label": "新包裹",
+              "at": "center",
+              "layer": "mid",
+              "state": "fresh"
+            },
+            {
+              "prop": "shop",
+              "label": "远处超市",
+              "at": "right",
+              "size": "sm",
+              "state": "closed"
+            }
+          ],
+          "links": []
+        }
+      },
+      "cues": [
+        {
+          "sentence": 1,
+          "at": "推开",
+          "do": "push",
+          "target": 0
+        },
+        {
+          "sentence": 2,
+          "at": "直接拿",
+          "do": "carry",
+          "target": 1
+        },
+        {
+          "sentence": 2,
+          "at": "超市",
+          "do": "expr",
+          "target": "proud"
+        },
+        {
+          "sentence": 2,
+          "at": "超市",
+          "do": "gesture",
+          "target": "snap"
+        }
+      ],
+      "note": "推开旧箱子，直接拿起新鲜包裹不用跑超市"
+    },
+    {
+      "id": "sh08",
+      "section": "s03",
+      "sentences": [
+        3
+      ],
+      "layout": "full",
+      "visual": {
+        "template": "bars",
+        "data": {
+          "items": [
+            {
+              "label": "跑超市",
+              "value": 800
+            },
+            {
+              "label": "问超市",
+              "value": 120
+            },
+            {
+              "label": "拿冰箱",
+              "value": 5
+            }
+          ],
+          "unit": "毫秒"
+        }
+      },
+      "cues": [
+        {
+          "sentence": 3,
+          "at": "冰箱",
+          "do": "state",
+          "target": 2,
+          "value": "active"
+        }
+      ],
+      "note": "柱状图对比耗时：直接拿冰箱最快"
+    },
+    {
+      "id": "sh09",
+      "section": "s04",
+      "sentences": [
+        0,
+        1
+      ],
+      "layout": "stage",
+      "host": {
+        "expr": "focused",
+        "gesture": "idle",
+        "at": "left"
+      },
+      "visual": {
+        "template": "stage",
+        "data": {
+          "heading": "冰箱包裹过期了",
+          "objects": [
+            {
+              "prop": "fridge",
+              "label": "过期包裹",
+              "at": "mid-left",
+              "state": "open"
+            },
+            {
+              "prop": "package",
+              "label": "冰箱",
+              "at": "center",
+              "layer": "mid",
+              "state": "fresh"
+            }
+          ],
+          "links": []
+        }
+      },
+      "cues": [
+        {
+          "sentence": 0,
+          "at": "过期",
+          "do": "state",
+          "target": 1,
+          "value": "expired"
+        },
+        {
+          "sentence": 1,
+          "at": "吓一跳",
+          "do": "react",
+          "target": 1
+        },
+        {
+          "sentence": 1,
+          "at": "还能",
+          "do": "expr",
+          "target": "surprised"
+        },
+        {
+          "sentence": 1,
+          "at": "还能",
+          "do": "gesture",
+          "target": "shrug"
+        }
+      ],
+      "note": "包裹变成过期状态，小青吓一跳并怀疑还能不能用"
+    },
+    {
+      "id": "sh10",
+      "section": "s04",
+      "sentences": [
+        2,
+        3,
+        4
+      ],
+      "layout": "stage",
+      "scene": "street",
+      "host": {
+        "expr": "curious",
+        "gesture": "present",
+        "at": 0.72
+      },
+      "visual": {
+        "template": "stage",
+        "data": {
+          "heading": "问超市拿304凭证",
+          "objects": [
+            {
+              "prop": "phone",
+              "label": "问超市",
+              "at": "left",
+              "state": "lit"
+            },
+            {
+              "prop": "shop",
+              "label": "街上超市",
+              "at": "center",
+              "size": "sm",
+              "state": "open"
+            },
+            {
+              "prop": "ticket",
+              "label": "304凭证",
+              "at": "right",
+              "layer": "mid",
+              "state": "fresh"
+            }
+          ],
+          "links": [
+            {
+              "from": 0,
+              "to": 1,
+              "style": "dashed",
+              "label": "核对"
+            },
+            {
+              "from": 1,
+              "to": 2,
+              "style": "solid",
+              "label": "304"
+            }
+          ]
+        }
+      },
+      "cues": [
+        {
+          "sentence": 2,
+          "at": "电话",
+          "do": "send",
+          "target": 0,
+          "value": "key"
+        },
+        {
+          "sentence": 3,
+          "at": "304",
+          "do": "send",
+          "target": 1,
+          "value": "ticket"
+        },
+        {
+          "sentence": 3,
+          "at": "凭证",
+          "do": "state",
+          "target": 2,
+          "value": "count:304"
+        },
+        {
+          "sentence": 4,
+          "at": "盖上章",
+          "do": "state",
+          "target": 2,
+          "value": "stamped"
+        },
+        {
+          "sentence": 4,
+          "at": "盖上章",
+          "do": "hold_up",
+          "target": 2
+        },
+        {
+          "sentence": 4,
+          "at": "放心",
+          "do": "expr",
+          "target": "happy"
+        }
+      ],
+      "note": "发验证信息问超市，拿到304凭证盖章并高举展示"
+    },
+    {
+      "id": "sh11",
+      "section": "s04",
+      "sentences": [
+        5
+      ],
+      "layout": "full",
+      "visual": {
+        "template": "flow",
+        "data": {
+          "nodes": [
+            "过期核对",
+            "没变304",
+            "换新重搬"
+          ],
+          "icons": [
+            "clock",
+            "ticket",
+            "package"
+          ]
+        }
+      },
+      "cues": [
+        {
+          "sentence": 5,
+          "at": "重搬",
+          "do": "send",
+          "target": 2,
+          "value": "package"
+        }
+      ],
+      "note": "流程图补充：只有货真换新才重搬一箱回来"
+    },
+    {
+      "id": "sh12",
+      "section": "s05",
+      "sentences": [
+        0,
+        1
+      ],
+      "layout": "stage",
+      "host": {
+        "expr": "happy",
+        "gesture": "idle",
+        "at": "left"
+      },
+      "visual": {
+        "template": "stage",
+        "data": {
+          "heading": "冰箱缓存三招",
+          "objects": [
+            {
+              "prop": "box",
+              "label": "货箱",
+              "at": "mid-left",
+              "state": "closed"
+            },
+            {
+              "prop": "fridge",
+              "label": "冰箱直接拿",
+              "at": "center",
+              "state": "open"
+            },
+            {
+              "prop": "ticket",
+              "label": "先问304",
+              "at": "right",
+              "layer": "mid",
+              "state": "stamped"
+            }
+          ],
+          "links": []
+        }
+      },
+      "cues": [
+        {
+          "sentence": 0,
+          "at": "坐下来",
+          "do": "sit_on",
+          "target": 0
+        },
+        {
+          "sentence": 1,
+          "at": "直接拿",
+          "do": "highlight",
+          "target": 1
+        },
+        {
+          "sentence": 1,
+          "at": "电话",
+          "do": "react",
+          "target": 2
+        }
+      ],
+      "note": "坐到货箱上轻松回顾：新鲜直接拿，过期先问304"
+    },
+    {
+      "id": "sh13",
+      "section": "s05",
+      "sentences": [
+        2
+      ],
+      "layout": "stage",
+      "host": {
+        "expr": "proud",
+        "gesture": "cheer",
+        "at": "mid-right"
+      },
+      "visual": {
+        "template": "stage",
+        "data": {
+          "heading": "省下跑超市的路",
+          "objects": [
+            {
+              "prop": "fridge",
+              "label": "冰箱缓存",
+              "at": 0.08,
+              "state": "fresh",
+              "size": "sm"
+            },
+            {
+              "prop": "ticket",
+              "label": "304凭证",
+              "at": "right",
+              "layer": "mid",
+              "state": "count:304"
+            }
+          ],
+          "links": []
+        }
+      },
+      "cues": [
+        {
+          "sentence": 2,
+          "at": "304",
+          "do": "hold_up",
+          "target": 1
+        },
+        {
+          "sentence": 2,
+          "at": "省下",
+          "do": "state",
+          "target": 0,
+          "value": "active"
+        }
+      ],
+      "note": "高举304凭证回扣开头，留下冰箱缓存印象"
+    }
+  ],
+  "checkpoints": [
+    {
+      "stage": "plan",
+      "revision": 1,
+      "at": "2026-11-26T00:00:00Z",
+      "note": "确认冰箱与超市同台示范方案"
+    }
+  ],
+  "jobs": []
+}

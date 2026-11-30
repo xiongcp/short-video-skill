@@ -1,8 +1,9 @@
 // L1 video quality audit: ffprobe media & BT.709 color checks, A/V duration diff, anchor sync,
 // frame-to-frame jump MAD, motion freeze detection, host occlusion & rushed move checks,
-// 3x4 contact sheet, transition strip, qa.json and qa.md (出片质量设计 §9, 火柴人主持人设计 §7.6, §12).
+// 3x4 contact sheet, transition strip, one review frame per shot, qa.json and qa.md
+// (出片质量设计 §9, 火柴人主持人设计 §7.6, §12, 生图背景与看图自查设计 §6.1).
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { splitSentences } from './captions.mjs';
 import { FRAMES, isPortrait } from './frame.mjs';
@@ -13,6 +14,9 @@ import { buildTimeline } from './timebase.mjs';
 const PROBE_W = 160;
 const PROBE_H = 90;
 const JUMP_MAD_THRESHOLD = 12;
+const REVIEW_AFTER_CUE_SEC = 1.2;
+const REVIEW_BEFORE_END_SEC = 0.3;
+const REVIEW_NO_CUE_SHARE = 0.7;
 
 /** Computes frame-to-frame mean absolute luminance differences to detect unplanned jumps and freezes. */
 export function analyzeFrameDiffs(frames, { cutFrames = new Set([0]), motionFrames = new Set(), jumpThreshold = JUMP_MAD_THRESHOLD } = {}) {
@@ -66,6 +70,26 @@ export function checkAnchorSync(cueEntries, fps = 60) {
   return issues;
 }
 
+/**
+ * One review frame per shot (生图背景与看图自查设计 §6.1): 1.2 s after the last cue starts, no later than 0.3 s before
+ * the shot ends; 70% into a shot without cues or too short for that rule. The automatic walk back at the start of a
+ * host-left shot (`auto_return`) is not a storyboard cue. Shots follow each other; `frame` counts from the first shot.
+ */
+export function reviewFrameTimes(plans, fps) {
+  let start = 0;
+  return plans.map((p) => {
+    const durSec = p.frameCount / fps;
+    const cueSecs = (p.cues ?? []).filter((c) => c.source !== 'auto_return').map((c) => (c.timeMs ?? 0) / 1000);
+    const latest = durSec - REVIEW_BEFORE_END_SEC;
+    const local = cueSecs.length && latest > 0
+      ? Math.min(Math.max(...cueSecs) + REVIEW_AFTER_CUE_SEC, latest)
+      : durSec * REVIEW_NO_CUE_SHARE;
+    const frame = start + Math.min(Math.max(Math.round(local * fps), 0), Math.max(p.frameCount - 1, 0));
+    start += p.frameCount;
+    return { id: p.id, frame, sec: Number((frame / fps).toFixed(3)) };
+  });
+}
+
 function probeMedia(videoPath, ffprobe = 'ffprobe') {
   const res = spawnSync(ffprobe, [
     '-v', 'quiet', '-print_format', 'json', '-show_streams', '-show_format', videoPath,
@@ -114,6 +138,28 @@ function generateTransitionStrip(videoPath, outPng, cutFrames, fps, ffmpeg = 'ff
     '-vf', `select='between(n,${start},${end})',scale=${isPortrait(frame) ? '180:320' : '320:180'},tile=6x1:padding=4:margin=4:color=0xfbfaf6`,
     '-fps_mode', 'vfr', '-frames:v', '1', outPng,
   ]);
+}
+
+const REVIEW_FILE = /^sh\d{2,3}\.png$/;
+
+/**
+ * Cuts one review frame per shot from the finished video into `<outDir>/review/shNN.png` (生图背景与看图自查设计 §6.1).
+ * Earlier shot frames are removed first so the folder matches this qa.json; other files stay. A frame FFmpeg cannot cut is skipped.
+ */
+function generateReviewFrames(videoPath, outDir, times, fps, ffmpeg = 'ffmpeg', frame = FRAMES['16:9']) {
+  const dir = join(outDir, 'review');
+  mkdirSync(dir, { recursive: true });
+  for (const name of readdirSync(dir)) if (REVIEW_FILE.test(name)) rmSync(join(dir, name), { force: true });
+  const [w, h] = isPortrait(frame) ? [540, 960] : [960, 540];
+  const written = [];
+  for (const t of times) {
+    const name = `${t.id}.png`;
+    if (!REVIEW_FILE.test(name)) continue;
+    // Input seeking decodes from the keyframe before the time; half a frame early lands exactly on frame t.frame.
+    spawnSync(ffmpeg, ['-y', '-loglevel', 'error', '-ss', Math.max(0, (t.frame - 0.5) / fps).toFixed(4), '-i', videoPath, '-vf', `scale=${w}:${h}`, '-frames:v', '1', join(dir, name)]);
+    if (existsSync(join(dir, name))) written.push({ id: t.id, file: `review/${name}`, sec: t.sec });
+  }
+  return written;
 }
 
 const MIX_CHECKS = [
@@ -248,9 +294,10 @@ export async function runQa(projectDir, {
   const motionFrames = new Set();
   const anchoredCues = [];
 
+  let plans = [];
   if (tl) {
     let cursorFrame = 0;
-    const plans = shotPlans ?? tl.shots.map((s) => ({ id: s.id, frameCount: s.frameCount, cues: [] }));
+    plans = shotPlans ?? tl.shots.map((s) => ({ id: s.id, frameCount: s.frameCount, cues: [] }));
     for (const p of plans) {
       cutFrames.add(cursorFrame);
       if (cursorFrame > 0) cutFrames.add(cursorFrame + 1); // allow 1-frame codec alignment
@@ -321,11 +368,12 @@ export async function runQa(projectDir, {
     .map((text, j) => ({ key: `${sec.id}-${j}`, spans: toSpoken(text, sec.pronunciation).spans }))
     .filter((r) => r.spans.length));
 
-  // Visual review aids: contact.png & transitions.png
+  // Visual review aids: contact.png, transitions.png and one review frame per shot
   const durSec = Number(probe.format.duration ?? 1);
   generateContactSheet(videoPath, join(outDir, 'contact.png'), durSec, ffmpeg, fr);
   if (isPortrait(fr)) generateContactSheet(videoPath, join(outDir, 'contact-safe.png'), durSec, ffmpeg, fr, true);
   generateTransitionStrip(videoPath, join(outDir, 'transitions.png'), cutFrames, fps, ffmpeg, fr);
+  const reviewFrames = generateReviewFrames(videoPath, outDir, reviewFrameTimes(plans, fps), fps, ffmpeg, fr);
 
   const report = {
     ok: issues.length === 0,
@@ -348,6 +396,7 @@ export async function runQa(projectDir, {
       sound_mix: 'not_checked',
       number_reading: 'not_checked',
     },
+    review_frames: reviewFrames,
     audio: audio
       ? {
         music_margin_db: audio.levels?.musicMarginDb ?? null,
@@ -386,7 +435,7 @@ export async function runQa(projectDir, {
       : ['- 无']),
     '',
     '## 人工复核项（`not_checked`）',
-    `- 画面审美与排版平衡：\`not_checked\`（请看 \`${rel}/contact.png\`、\`${rel}/transitions.png\`）`,
+    `- 画面审美与排版平衡：\`not_checked\`（请看 ${reviewFrames.length ? `\`${rel}/review/\` 的逐镜检查帧、` : ''}\`${rel}/contact.png\`、\`${rel}/transitions.png\`）`,
     ...(isPortrait(fr) ? [`- 真机遮挡：\`not_checked\`（文字安全框 x ${fr.textSafe.x}–${fr.textSafe.x + fr.textSafe.w}、y ${fr.textSafe.y}–${fr.textSafe.y + fr.textSafe.h} 是第三方估算，见 \`${rel}/contact-safe.png\`；上传前设为仅自己可见，在抖音、TikTok、Shorts 预览一次）`] : []),
     '- 配音自然度与停顿：`not_checked`',
     '- 口型抽检（开头/中段/结尾）：`not_checked`',
