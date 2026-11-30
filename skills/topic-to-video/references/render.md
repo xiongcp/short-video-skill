@@ -51,7 +51,7 @@ node <本 skill 目录>/scripts/render.mjs <项目文件夹>
   - `--master`：另出 yuv444p 高码率母版 `out/master.mp4`
   - `--skip-tts`：复用 `audio/timing.json`，不重新配音
 - 耗时（实测，Apple M2 8 核）：67 秒的视频，edge-tts 配音约 40 秒，1080p60 渲染约 100 秒；视频更长时大致按时长增加。重出时没改的句子和镜头命中缓存，快得多。
-- 交付物都在 `out/`：`final.mp4`、`captions.srt`、`captions.ass`、`cover.png`、`chapters.txt`、`contact.png`、`transitions.png`、`qa.json`、`qa.md`。
+- 交付物都在 `out/`：`final.mp4`、`captions.srt`、`captions.ass`、`cover.png`、`chapters.txt`、`contact.png`、`transitions.png`、`review/`（每个镜头一张检查帧，见第 5 节）、`qa.json`、`qa.md`。
 
 ## 4. 读结果
 
@@ -80,6 +80,24 @@ node <本 skill 目录>/scripts/render.mjs <项目文件夹>
 - `warnings` 里的 `LINK_LABEL_OVER_HOST` 是连线标签压在小青身上：换物件槽位、缩短标签或让小青站到另一边，再出片。
   - `COLOR_NOT_BT709`、`FPS_MISMATCH`、`SIZE_MISMATCH` 等规格问题：多半出在 FFmpeg 版本或参数上，原样报告。
 - `manual_review` 里标 `not_checked` 的人工项（审美、配音自然度、口型抽查、混音、数字读法）照实告诉用户，请用户看一遍；数字读法对照 `qa.md` 的“读法对照”听，读错的写进该段 `pronunciation` 后重新出片（只重配那一句）；竖屏的“真机遮挡”见 providers.md 的竖屏一节。
+
+### 看图自查
+
+每次出片、交付之前都做。`out/review/` 里每个镜头一张检查帧 `shNN.png`（16:9 是 960×540，9:16 是 540×960），从成片里截：最后一个 cue 开始后 1.2 秒，不晚于镜头结束前 0.3 秒；没有 cue 的镜头截在 70% 处。`qa.json` 的 `review_frames` 列出每张对应的镜头和秒数。逐张打开，对照着看：
+
+1. 文字：标题、标签、字幕有没有被挡住、压线、出框，或者压在花背景上看不清。
+2. 重叠：小青和物件、物件和物件有没有穿插。
+3. 构图：有没有一边挤一边空、主体太小、大片空白。
+4. 指向：小青的朝向和手指是不是对着正在讲的物件。
+5. 切题：遮住字幕看，画面上的东西和这一句讲的对不对得上。
+6. 画风：用了背景图时，背景是不是太抢眼，或者和小青不像同一种画风。
+7. 竖屏：标题和字幕在不在安全框里（看 `contact-safe.png`）。
+
+- 只动排版字段（物件的 `at`、`size`、`layer` 和 `host.at`）就能改好的：直接改，不加 `revision`，确认①不失效（这些字段不出现在 `分镜.md` 里）。改完运行 `check.mjs`，再出片，只重渲改过的镜头。
+- 要动讲稿、物件种类、标签文字、cue，或者要拆镜头：不要自己改，列给用户，按 SKILL.md 的返修规则确认后再改。
+- 最多自查 2 轮；第 2 轮之后还有的问题如实告诉用户。
+- 回复里写：看了几张检查帧、发现几处问题、自己改了几处（列出镜头和原因）、几处等用户确认。`qa.md` 的审美项仍是 `not_checked`：那是用户的复核，自查代替不了。
+- 模型不能看图时跳过这一步，回复里写“未自查”。
 
 ## 6. 返修
 
