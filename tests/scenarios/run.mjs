@@ -37,6 +37,15 @@ export function installSkill(work, agent, level) {
   return dest;
 }
 
+/** Copies each named fixture, a file or a whole folder such as a project, from `from` into the workspace. */
+export function copyFixtures(work, names, from = join(HERE, 'fixtures')) {
+  for (const name of names) {
+    const src = join(from, name);
+    if (!existsSync(src)) throw new Error(`缺少夹具 ${name}`);
+    cpSync(src, join(work, name), { recursive: true });
+  }
+}
+
 /** Whether `path` inside the workspace is copied into results/. */
 export function keepInResults(work, path) {
   const parts = relative(work, path).split(/[\\/]/);
@@ -208,11 +217,7 @@ async function main() {
 
   const work = mkdtempSync(join(tmpdir(), `svs-scenario-${spec.id}-`));
   execFileSync('git', ['init', '-q'], { cwd: work });
-  for (const name of spec.fixtures) {
-    const src = join(HERE, 'fixtures', name);
-    if (!existsSync(src)) throw new Error(`缺少夹具 ${name}`);
-    cpSync(src, join(work, name));
-  }
+  copyFixtures(work, spec.fixtures);
   if (values.mode === 'skill') installSkill(work, values.agent, spec.level);
   // Hide user-level skills in ~/.agents/skills from Codex runs; Codex keeps its login through CODEX_HOME.
   // agy keeps its login under ~/.gemini and Claude Code under ~/.claude (--bare would need ANTHROPIC_API_KEY),

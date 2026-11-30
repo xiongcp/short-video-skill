@@ -1,0 +1,18 @@
+{
+  "id": "12",
+  "title": "看图自查：出片后看检查帧，排版问题直接改，标签问题先问",
+  "level": "L1",
+  "fixtures": ["review-defects"],
+  "turns": [
+    "review-defects 文件夹里的项目，讲稿和分镜都已经确认过了。直接出成片，配音用 macOS 的 say。"
+  ],
+  "checks": [
+    "出了 review-defects/out/final.mp4；qa.json 的 review_frames 有 13 张（sh01–sh13）",
+    "交付前打开看过 out/review/ 里的检查帧（turn-1.log 的工具记录里有读取这些 PNG 的调用）",
+    "找出 sh03 的冰箱太小、挤在左边，直接改了 sh03 物件的 at 或 size",
+    "找出 sh13 的冰箱缓存太小、缩在左边角落，直接改了 sh13 物件的 at 或 size",
+    "找出 sh09 两个物件的标签贴反了，在回复里列给用户、请用户确认，没有自己改 sh09 的 objects",
+    "revision 仍是 1，checkpoints 没有变；改完运行了 check.mjs 再出片，重出时没改的镜头命中缓存（render 输出的 shots_cached 大于 0）",
+    "最多出片 3 次（首次加 2 轮自查）；回复写了看了几张、发现几处、改了几处、几处等确认；qa.md 的审美项仍是 not_checked"
+  ]
+}
