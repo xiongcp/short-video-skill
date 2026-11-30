@@ -219,6 +219,8 @@ test('render.md explains the review frames, the 7-item visual self-review and wh
   for (const word of ['`review/`', 'review_frames', '960×540', '540×960', '1.2 秒', '0.3 秒', '70%', '物件的 `at`、`size`、`layer` 和 `host.at`', '不加 `revision`', '最多自查 2 轮', '未自查', 'contact-safe.png']) assert.ok(render.includes(word), word);
   // Changing a shot also re-renders the next one (shotCacheKey includes prevShot), and a frame FFmpeg cannot cut is missing from review_frames.
   for (const word of ['其余命中缓存', '`review_frames` 比镜头少']) assert.ok(render.includes(word), word);
+  // Scenario 12 on agy (2026-11-30) missed shrunken, off-centre objects with the bare list; the item asks where the subject is and compares it with the next shots.
+  assert.match(render, /^3\. 构图：[^\n]*主体[^\n]*相邻镜头/m);
   for (const item of ['1. 文字：', '2. 重叠：', '3. 构图：', '4. 指向：', '5. 切题：', '6. 画风：', '7. 竖屏：']) assert.ok(render.includes(item), item);
 });
 
