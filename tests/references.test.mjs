@@ -217,6 +217,8 @@ test('render.md documents every render error code, the voice fix and the QA foll
 test('render.md explains the review frames, the 7-item visual self-review and which fields the agent may fix without asking', () => {
   const render = read('references/render.md');
   for (const word of ['`review/`', 'review_frames', '960×540', '540×960', '1.2 秒', '0.3 秒', '70%', '物件的 `at`、`size`、`layer` 和 `host.at`', '不加 `revision`', '最多自查 2 轮', '未自查', 'contact-safe.png']) assert.ok(render.includes(word), word);
+  // Changing a shot also re-renders the next one (shotCacheKey includes prevShot), and a frame FFmpeg cannot cut is missing from review_frames.
+  for (const word of ['其余命中缓存', '`review_frames` 比镜头少']) assert.ok(render.includes(word), word);
   for (const item of ['1. 文字：', '2. 重叠：', '3. 构图：', '4. 指向：', '5. 切题：', '6. 画风：', '7. 竖屏：']) assert.ok(render.includes(item), item);
 });
 
