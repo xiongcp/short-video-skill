@@ -566,6 +566,7 @@ export function evaluateFrame(manifest, shotPlan, t, audioFrame = { open: 0, wid
           ...hostMeta.interaction,
           handPos: unscalePt(hostMeta.interaction.handPos),
           carriedPos: unscalePt(hostMeta.interaction.carriedPos),
+          ...(hostMeta.bodyBbox ? { headTop: cy + (hostMeta.bodyBbox.y - cy) / camZoom } : {}),
         },
       }
     : hostMeta;
